@@ -1,0 +1,11 @@
+{
+  "name": "iknowaplace-landing",
+  "private": true,
+  "description": "Test tools only. The site has no build step and ships none of this.",
+  "scripts": {
+    "check": "tools/check.sh"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}
