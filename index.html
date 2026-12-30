@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="source" content="aknopla/iknowaplace-landing">
-<meta name="robots" content="noindex">
 <title>I know a place</title>
 <meta name="description" content="A map kept by people who share your interest. Every day, a question no app answers.">
 <link rel="canonical" href="https://iknowaplace.app/">
@@ -23,15 +22,41 @@
 <link rel="preload" href="fonts/Inter-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="wall.css">
 </head>
 <body>
-<header class="bar">
-<a class="lockup" href="./" aria-label="I know a place, home"><span class="mark" aria-hidden="true"><i></i><i></i><i>a.</i></span><span class="wordmark">I know a place</span></a>
-</header>
-<main class="prose">
-<div class="prose-hero">
-<h1 class="prose-hero-title">This page is being built.</h1>
+<header class="top">
+<div class="top-in">
+<a class="lockup lockup--dark" href="./" aria-label="I know a place, home"><span class="tile" aria-hidden="true"><span class="mark"><i></i><i></i><i>a.</i></span></span><span class="wordmark">I know a place</span></a>
+<a class="button button--light" data-app href="https://apps.apple.com/app/id6747653382">Get the app</a>
 </div>
+</header>
+<main>
+<section class="first" aria-label="Questions">
+<div class="wall" id="wall">
+<div class="col col--1">
+<div class="wall-row wall-row--main">
+<div class="main-box">
+<h1>Every day, a question no app answers.</h1>
+<p>So you ask a friend. Or you go where you went last time.</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="more" aria-labelledby="more-title">
+<div class="more-in">
+<h2 id="more-title">Each question gets its own map.</h2>
+<p class="more-para">A beat is a map kept by the people who share one question. They decide what to ask every place, and they keep the answers current.</p>
+<div class="example" id="example">
+<p class="example-label">Here is one, answered.</p>
+</div>
+<ul class="beat-list" id="beats">
+<li class="beat beat--yours"><span class="beat-tile" aria-hidden="true">b.</span><span class="beat-text"><span class="beat-name">yours</span><span class="beat-asks">No beat for your question? Start one.</span></span></li>
+</ul>
+<p class="more-cta"><a class="button button--big" data-app href="https://apps.apple.com/app/id6747653382">Get the app</a></p>
+</div>
+</section>
 </main>
 <footer class="foot">
 <div class="foot-in">
@@ -43,5 +68,8 @@
 </nav>
 </div>
 </footer>
+<script src="questions.js"></script>
+<script src="picker.js"></script>
+<script src="wall.js"></script>
 </body>
 </html>

@@ -5,6 +5,8 @@
 #
 #   tools/check.sh           all of it
 #   tools/check.sh unit      the unit tests alone (Node.js, nothing to install)
+#   RELEASE=1 tools/check.sh also refuses stand-in data (questions.js, DRAFT),
+#                            as the workflow does on main and on a ready pull request
 #
 # The browser tests need the packages in package-lock.json (npm ci) and
 # Playwright's browsers (npx playwright install chromium webkit). Both are

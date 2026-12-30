@@ -1,0 +1,98 @@
+// The landing page below the wall: the second section, the one opened example
+// under 700 px, and the footer. S11 and S18 of AP-477.
+'use strict';
+const { test, expect } = require('@playwright/test');
+const { ALL, name } = require('./support/sizes.js');
+const { openWall, clipped, sideways } = require('./support/browser.js');
+const data = require('../questions.js');
+
+test('S11: at 1920×1080 the second section is no wider than 1200 px, with a row for every beat and one for yours', async ({ page }) => {
+  await openWall(page, { width: 1920, height: 1080 });
+  const widths = await page.evaluate(() => {
+    const inner = document.querySelector('.more-in');
+    const box = inner.getBoundingClientRect();
+    const parts = [...inner.querySelectorAll('*')].filter((el) => el.getClientRects().length).map((el) => el.getBoundingClientRect());
+    return { width: box.width, left: Math.min(...parts.map((r) => r.left)) - box.left, right: Math.max(...parts.map((r) => r.right)) - box.right };
+  });
+  expect(widths.width).toBeLessThanOrEqual(1200);
+  expect(widths.width).toBeGreaterThan(1100);
+  // Nothing inside hangs out of the content width.
+  expect(widths.left).toBeGreaterThanOrEqual(-0.5);
+  expect(widths.right).toBeLessThanOrEqual(0.5);
+
+  await expect(page.getByRole('heading', { level: 2, name: 'Each question gets its own map.' })).toBeVisible();
+  const beats = Object.keys(data.BEATS);
+  const rows = page.locator('#beats > li');
+  await expect(rows).toHaveCount(beats.length + 1);
+  const names = await rows.locator('.beat-name').allTextContents();
+  expect(names.slice(0, -1).sort()).toEqual([...beats].sort());
+  expect(names[names.length - 1]).toBe('yours');
+  await expect(rows.last().locator('.beat-asks')).toHaveText('No beat for your question? Start one.');
+  for (const beat of beats) {
+    await expect(page.locator(`#beats > li[data-beat="${beat}"] .beat-asks`)).toHaveText(data.BEATS[beat].asks.join(' · '));
+  }
+  // No two beats' tiles are the same colour.
+  const tiles = await page.evaluate(() => [...document.querySelectorAll('#beats .beat-tile')].map((t) => getComputedStyle(t).backgroundColor));
+  expect(new Set(tiles).size).toBe(tiles.length);
+});
+
+test('S18: at 390×844 the second section shows one sign already open, the first question', async ({ page }) => {
+  await openWall(page, { width: 390, height: 844 });
+  const example = page.locator('#example');
+  await expect(example).toBeVisible();
+  await expect(example.locator('.example-label')).toHaveText('Here is one, answered.');
+  const sign = example.locator('.sign');
+  await expect(sign).toHaveCount(1);
+  await expect(page.locator('.more .sign')).toHaveCount(1);
+  const first = data.ANSWERED[0];
+  const beat = data.BEATS[first.beat];
+  await expect(sign.locator('.q')).toHaveText(first.q);
+  await expect(sign.getByText(`b. ${first.beat}`, { exact: true })).toBeVisible();
+  await expect(sign.locator('.w')).toHaveText(beat.place === null ? 'Example answers' : beat.place);
+  await expect(sign.locator('.answer')).toHaveCount(beat.rows.length);
+  for (const [asked, answer] of beat.rows) {
+    const row = sign.locator('.answer', { hasText: asked });
+    await expect(row.locator('dt')).toBeVisible();
+    await expect(row.locator('dd')).toHaveText(answer);
+  }
+  // It is a picture of a sign: nothing in it can be tapped or tabbed to.
+  await expect(sign.locator('a, button, [tabindex]')).toHaveCount(0);
+  // It sits between the paragraph and the list.
+  const tops = await page.evaluate(() => ['.more-para', '#example', '#beats', '.more-cta'].map((s) => document.querySelector(s).getBoundingClientRect().top));
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
+});
+
+test('S18: at 1440×900 the second section shows no sign', async ({ page }) => {
+  await openWall(page, { width: 1440, height: 900 });
+  await expect(page.locator('#example')).toBeHidden();
+  await expect(page.locator('.more .sign')).toBeHidden();
+});
+
+for (const size of ALL) {
+  test(`at ${name(size)} the whole page: no sideways scroll, nothing clipped, the buttons and the footer`, async ({ page }) => {
+    await openWall(page, size);
+    expect(await page.evaluate(sideways)).toBe(0);
+    expect(await page.evaluate(clipped)).toEqual([]);
+    // No text in the second section or the footer is wider than its box.
+    const wide = await page.evaluate(() => [...document.querySelectorAll('.more *, .foot *, .top *')]
+      .filter((el) => el.getClientRects().length && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline')
+      .map((el) => `${el.className}: ${el.textContent.trim().slice(0, 40)}`));
+    expect(wide).toEqual([]);
+    const buttons = page.locator('a[data-app]');
+    await expect(buttons).toHaveCount(2);
+    for (const button of await buttons.all()) {
+      await expect(button).toBeVisible();
+      await expect(button).toHaveText('Get the app');
+      await expect(button).toHaveAttribute('href', data.APP_URL);
+    }
+    const foot = page.locator('footer.foot');
+    for (const [text, href] of [['Privacy', 'privacy'], ['Terms', 'terms-of-service'], ['Contact', 'contact']]) {
+      await expect(foot.getByRole('link', { name: text })).toHaveAttribute('href', href);
+    }
+    // The top bar: the mark, the name, one button.
+    const top = page.locator('header.top');
+    await expect(top.locator('.mark')).toBeVisible();
+    await expect(top.locator('.wordmark')).toBeVisible();
+    await expect(top.locator('a.button')).toHaveCount(1);
+  });
+}

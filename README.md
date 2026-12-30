@@ -8,6 +8,10 @@ and a little JavaScript, with no build step: what is in this repo is what a visi
 | File | What it is |
 |---|---|
 | `index.html` | The landing page. Its `<meta name="source">` names this repo, which is how a check tells this site from the one it replaced |
+| `questions.js` | The landing page's words that are data: the ranked questions, the beats with their answers, the one unanswered question, and the address every button leads to. See "The wall" |
+| `picker.js` | One pure function, `pickWall`: for a window's width and height, which signs the wall shows, in which column and row, and in which fill |
+| `wall.js` | Builds the wall the picker chose, sizes each sign's type by measuring it so nothing clips, and opens a sign under the pointer or on keyboard focus. Also fills the list of beats and the one opened example in the second section |
+| `wall.css` | The landing page's own styles: the wall, the signs, the second section |
 | `privacy.html`, `terms-of-service.html` | The privacy policy and the terms, at the two addresses the app opens. Their text is the legacy site's, unchanged, and `tests/legal.test.js` holds it to that |
 | `terms.html` | `/terms`, the legacy address of the terms. It leads to `/terms-of-service` and is not indexed |
 | `contact.html` | Contact: the address to write to |
@@ -25,6 +29,7 @@ and a little JavaScript, with no build step: what is in this repo is what a visi
 | `tests/*.test.js` | Unit tests, run by Node.js alone |
 | `tests/*.spec.js`, `playwright.config.js` | Browser tests, run by Playwright in Chromium and WebKit |
 | `tests/support/site.js` | What the unit tests share: the list of pages, and how to read an HTML file without a browser |
+| `tests/support/sizes.js`, `tests/support/browser.js` | What the wall's tests share: the window sizes tested, and how a browser test opens the page, waits for the wall to come to rest and asks what is clipped |
 | `tests/fixtures/legacy/` | The legacy privacy policy and terms as they stood at commit `b4e97185` of `know-a-place/know-a-place.github.io`, for the comparison |
 | `package.json`, `package-lock.json` | The test tools (Playwright) and nothing else. The site has no dependency |
 | `README.md` | This file: what each file is, how to preview, how the site is published |
@@ -36,6 +41,26 @@ to share them. A change to one is made to all; `tests/links.test.js` fails when 
 differ.
 
 Add a row when a file is added.
+
+## The wall
+
+The first section of the landing page is a wall of question signs. At 700 px and wider it is
+three columns that fill the window, and a sign opens under the pointer or on keyboard focus;
+below 700 px it is one still column and nothing opens.
+
+- **To change a question, its place in the order, a beat's answers or the button's address,**
+  edit `questions.js` and nothing else. Then run `tools/check.sh`: it opens every sign at
+  every tested window size and fails if any text is clipped.
+- **How many signs show** is the picker's answer (`picker.js`). It takes the questions from
+  the top of the list, so a smaller window shows the first few and skips none. Its thresholds
+  are in px at the top of the file.
+- **How large the type is** is measured in the browser (`wall.js`): each question gets the
+  largest size, between a floor and a ceiling, at which it still fits when its sign is at its
+  smallest. If a sign cannot fit even at the floor, the wall is rebuilt with one sign fewer;
+  `data-fewer` on `#wall` counts how often, and the tests hold it at 0 for the tested sizes.
+- **`DRAFT` in `questions.js`** is true while any value in it is a stand-in. The checks refuse
+  a draft on `main` and on a pull request marked ready (`RELEASE=1 tools/check.sh` does the
+  same by hand); a draft pull request may carry one.
 
 ## Preview
 

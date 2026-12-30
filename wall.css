@@ -1,0 +1,337 @@
+/* The landing page's own sections: the first section (the top bar on black and
+   the wall of signs) and the second (what a beat is, and the list of beats).
+   site.css holds what every page shares.
+
+   The wall's boxes are laid out here; which signs it holds is picker.js's
+   answer, and how large each sign's type is and how far a sign opens is
+   measured by wall.js, which writes --fq, --fd and the flex-grow of each row
+   and sign. The lengths marked "picker" (and the band's, in site.css) are
+   repeated in picker.js's wallMetrics; tests/wall.spec.js holds the two
+   together. */
+
+:root {
+  --gap: clamp(8px, 0.83vw, 16px);          /* picker: between signs */
+  --p: clamp(14px, 1.4vw, 28px);            /* a sign's padding */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── The first section ─────────────────────────────────────────────────────── */
+.first {
+  padding: 0 var(--gutter) var(--edge);
+  background: var(--black);
+  color: #FFFFFF;
+}
+.first :focus-visible { outline-color: #FFFFFF; }
+
+/* ── The wall, at 700 px and wider: three columns that fill the window ─────── */
+.wall {
+  /* The window, less the top bar and the band's edges: the first section fills
+     the window. Never shorter than --least: 480 px, or the main box (0.2214 of
+     the wall's width: 0.41 of it wide, 0.54 as tall as wide) with 320 px under
+     it for a sign that opens. picker: MIN_WALL_HEIGHT, MIN_UNDER_MAIN. */
+  --bar: calc(var(--mark) * 1.107 + var(--mark) * 2 / 3);
+  --least: max(480px, calc((100vw - 2 * var(--gutter) - 2 * var(--gap)) * 0.2214 + var(--gap) + 320px));
+  position: relative;
+  display: flex;
+  gap: var(--gap);
+  height: max(var(--least), calc(100vh - 2 * var(--edge) - var(--bar-gap) - var(--bar)));
+  height: max(var(--least), calc(100svh - 2 * var(--edge) - var(--bar-gap) - var(--bar)));
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+  min-height: 0;
+}
+/* picker: COLUMN_SHARE */
+.col--0 { flex: 29 1 0; }
+.col--1 { flex: 41 1 0; container-type: inline-size; }
+.col--2 { flex: 30 1 0; }
+/* Until wall.js has built the wall, and without it, the main box stands alone
+   where it will stay. */
+.wall:not([data-ready]) { justify-content: center; }
+.wall:not([data-ready]) .col--1 { flex: 0 0 calc((100% - 2 * var(--gap)) * 0.41); }
+
+.wall-row {
+  display: flex;
+  gap: var(--gap);
+  flex: 1 1 0;
+  min-height: 0;
+  transition: flex-grow 0.5s var(--ease) 0.05s;
+}
+.wall-row--main { flex: none; }
+
+/* The white main box. Its type scales with its column, so its height follows
+   its width and nothing that happens to a sign reaches it. */
+.main-box {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(12px, 2.6cqw, 28px);
+  padding: clamp(18px, 5.2cqw, 56px);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+}
+.main-box h1 {
+  margin: 0;
+  font-weight: 800;
+  font-size: clamp(26px, 10.4cqw, 110px);
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+}
+.main-box p {
+  margin: 0;
+  font-weight: 500;
+  font-size: clamp(15px, 4.07cqw, 40px);
+  line-height: 1.3;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+}
+
+/* A sign: a question, and under it the details that show when it is open. */
+.sign {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: var(--p);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink);
+  transition: flex-grow 0.5s var(--ease) 0.05s;
+}
+.sign--unanswered {
+  /* black with a white outline; the outline is taken out of the padding */
+  --bg: #000000;
+  --ink: #FFFFFF;
+  border: 3px solid #FFFFFF;
+  padding: calc(var(--p) - 3px);
+}
+.sign:focus-visible { outline: 4px solid #FFFFFF; outline-offset: -8px; }
+.sign--unanswered:focus-visible { outline-offset: -10px; }
+
+.q {
+  display: block;
+  margin: 0;
+  font: inherit;
+  font-size: var(--fq, 24px);
+  text-transform: uppercase;
+}
+
+.d {
+  position: absolute;
+  left: var(--p);
+  right: var(--p);
+  bottom: var(--p);
+  font-weight: 500;
+  font-size: var(--fd, 17px);
+  line-height: 1.2;
+  letter-spacing: 0;
+  visibility: hidden;
+  transition: visibility 0s linear 0.12s;
+}
+.sign--unanswered .d { left: calc(var(--p) - 3px); right: calc(var(--p) - 3px); bottom: calc(var(--p) - 3px); }
+.d > * {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.1s, transform 0.1s;
+}
+/* A closed sign's details are hidden, and kept from widening the sign's
+   scrollable area while it is narrow. */
+.sign:not(.is-open) > .d { overflow: hidden; }
+/* The details rise in after the sign has grown, one line after another. */
+.sign.is-open .d { visibility: visible; transition-delay: 0s; }
+.sign.is-open .d > * {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.3s ease var(--t, 0.2s), transform 0.5s var(--ease) var(--t, 0.2s);
+}
+.d > :nth-child(2) { --t: 0.25s; }
+.d > :nth-child(3) { --t: 0.3s; }
+.d > :nth-child(4) { --t: 0.35s; }
+.d > :nth-child(5) { --t: 0.4s; }
+
+.k { margin: 0; font-weight: 800; font-size: 0.88em; }
+.w { margin: 0; padding: 0.12em 0 0.47em; font-size: 0.76em; }
+.sign--unanswered .k, .measure--unanswered .k { font-size: 1.06em; }
+.t { margin: 0; padding-top: 0.35em; font-size: 0.88em; line-height: 1.35; }
+.answers { margin: 0; }
+.answer {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.7em;
+  padding: 0.3em 0;
+  border-top: 2px solid currentColor;
+}
+.answer dt, .answer dd { margin: 0; }
+.answer dd { font-weight: 800; text-align: right; }
+.go {
+  display: inline-block;
+  margin-top: 0.7em;
+  padding: 0.65em 0.95em;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 800;
+  font-size: 0.94em;
+  text-decoration: none;
+}
+.go:hover { opacity: 0.85; }
+.first .go:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* The box wall.js measures a sign's text in. Never seen. */
+.measure {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.measure .d { position: static; transition: none; }
+.measure .d > * { transition: none; }
+
+/* While wall.js lays the wall out (first paint, a resize) nothing animates. */
+.wall--still .wall-row,
+.wall--still .sign,
+.wall--still .d,
+.wall--still .d > * { transition: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wall-row, .sign, .d, .d > * { transition: none !important; }
+  .sign .d > * { transform: none; }
+}
+
+/* ── The wall under 700 px: one still column ───────────────────────────────── */
+@media (max-width: 699.98px) {
+  .wall {
+    flex-direction: column;
+    height: auto;
+  }
+  .wall:not([data-ready]) .col--1 { flex: none; }
+  .col { flex: none; container-type: inline-size; }
+  .wall-row { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); transition: none; }
+  .wall-row--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .main-box { gap: 14px; padding: 20px; }
+  .main-box h1 { font-size: clamp(30px, 11.7cqw, 56px); line-height: 0.98; }
+  .main-box p { font-size: clamp(16px, 5.2cqw, 22px); }
+  .sign {
+    --p: clamp(14px, 4.6vw, 18px);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 6px;
+    min-height: clamp(104px, 30vw, 130px);
+    transition: none;
+  }
+  .wall-row--two .sign { min-height: clamp(108px, 31vw, 124px); }
+  .line { margin: 0; font-weight: 500; font-size: 14px; line-height: 1.2; letter-spacing: 0; }
+}
+
+/* ── The second section ────────────────────────────────────────────────────── */
+.more { padding: clamp(44px, 7.2vw, 104px) var(--gutter); background: var(--paper); }
+.more-in {
+  display: grid;
+  grid-template-areas: "head" "para" "example" "list" "cta";
+  gap: 22px;
+  max-width: var(--page-max);
+  margin: 0 auto;
+}
+.more h2 {
+  grid-area: head;
+  margin: 0;
+  font-weight: 800;
+  font-size: clamp(44px, 5.83vw, 84px);
+  line-height: 0.96;
+  letter-spacing: -0.05em;
+}
+.more-para {
+  grid-area: para;
+  margin: 0;
+  font-size: clamp(18px, 1.53vw, 22px);
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+.more-cta { grid-area: cta; }
+.button--big {
+  display: block;
+  padding: 17px 20px;
+  border-radius: 14px;
+  font-size: 20px;
+  text-align: center;
+}
+
+/* One sign drawn already open: where a phone visitor sees answers. */
+.example { grid-area: example; display: flex; flex-direction: column; gap: 10px; }
+.example:not(:has(.sign)) { display: none; }   /* nothing to show without wall.js */
+.example-label { margin: 0; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
+.sign--example {
+  flex: none;
+  display: block;
+  min-height: 0;
+  padding: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+.sign--example .q { padding-bottom: 16px; font-size: clamp(26px, 8.7vw, 34px); }
+.sign--example .d { position: static; visibility: visible; font-size: 17px; }
+.sign--example .d > * { opacity: 1; transform: none; }
+
+.beat-list { grid-area: list; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.beat {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 1.4vw, 20px);
+  padding: clamp(12px, 1.1vw, 16px) 0;
+  border-top: clamp(3px, 0.28vw, 4px) solid var(--ink);
+}
+.beat-tile {
+  flex: none;
+  width: clamp(48px, 4.44vw, 64px);
+  height: clamp(48px, 4.44vw, 64px);
+  border-radius: clamp(9px, 0.76vw, 11px);
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: clamp(26px, 2.36vw, 34px);
+  line-height: clamp(46px, 4.3vw, 62px);
+  text-align: center;
+}
+.beat-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.beat-name {
+  font-weight: 800;
+  font-size: clamp(24px, 2.36vw, 34px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.beat-asks { font-size: clamp(15px, 1.25vw, 18px); line-height: 1.25; color: #5F5F5F; }
+.beat--yours {
+  padding-left: clamp(14px, 1.4vw, 20px);
+  padding-right: clamp(14px, 1.4vw, 20px);
+  border-top: 0;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: #FFFFFF;
+}
+.beat--yours .beat-tile { background: #FFFFFF; color: var(--ink); }
+.beat--yours .beat-asks { color: #E5E5EA; }
+
+@media (min-width: 700px) {
+  .more-in {
+    grid-template-columns: minmax(0, 560fr) minmax(0, 568fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas: "head list" "para list" "cta list" ". list";
+    column-gap: clamp(32px, 5vw, 72px);
+    row-gap: 28px;
+    align-items: start;
+  }
+  .example { display: none; }
+  .button--big { display: inline-block; padding: 18px 30px; font-size: 22px; }
+}

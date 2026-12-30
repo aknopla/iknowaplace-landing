@@ -26,7 +26,11 @@
   --rule: #E4E4E7;
   --on-black-soft: #C7C7CC;
   --page-max: 1200px;    /* the widest a normal section's content gets */
-  --gutter: clamp(20px, 4.4vw, 64px);
+  --gutter: clamp(20px, 3.8vw + 9px, 64px);
+  /* The black band at the top of every page. picker.js repeats these four. */
+  --edge: clamp(20px, 2.5vw, 36px);      /* above the top bar, and under the band */
+  --bar-gap: clamp(14px, 1.8vw, 26px);   /* between the top bar and what follows it */
+  --mark: clamp(36px, 3vw, 44px);        /* the mark in the top bar: its front square */
   --radius: 14px;
 }
 
@@ -144,6 +148,27 @@ a { color: inherit; }
 .button:hover { background: #333333; }
 .button--light { background: var(--paper); color: var(--ink); }
 .button--light:hover { background: #E4E4E7; }
+
+/* The top bar on black: the mark on its charcoal tile, the name, one button. Its
+   height is the tile's: the mark (1.107 S) and the clear space around it. */
+.top {
+  padding: var(--edge) var(--gutter) var(--bar-gap);
+  background: var(--black);
+  color: #FFFFFF;
+}
+.top-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.top .lockup { --s: var(--mark); }
+.top .button {
+  padding: clamp(10px, 1vw, 14px) clamp(13px, 1.7vw, 24px);
+  border-radius: 10px;
+  font-size: clamp(15px, 1.25vw, 18px);
+}
+.top :focus-visible { outline-color: #FFFFFF; }
+@media (max-width: 359.98px) {
+  /* The narrowest phones: a smaller mark, so the name still fits beside the button. */
+  :root { --mark: 30px; }
+  .top .button { padding: 9px 11px; font-size: 14px; }
+}
 
 /* ── Text pages: privacy, terms, contact, not found ────────────────────────── */
 .prose {

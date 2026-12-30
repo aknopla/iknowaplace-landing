@@ -5,6 +5,8 @@ name: check
 
 on:
   pull_request:
+    # ready_for_review too: marking a pull request ready checks it as a release.
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -29,6 +31,10 @@ jobs:
       # --with-deps adds the system libraries WebKit needs on Linux.
       - run: npx playwright install --with-deps chromium webkit
       - run: tools/check.sh
+        env:
+          # A draft pull request may carry stand-in data (questions.js, DRAFT);
+          # main and a pull request marked ready may not.
+          RELEASE: ${{ (github.event_name == 'push' || github.event.pull_request.draft == false) && '1' || '0' }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
