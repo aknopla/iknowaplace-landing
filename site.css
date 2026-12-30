@@ -1,0 +1,213 @@
+/* One stylesheet for every page. No build step: this file is served as written.
+   Sections: fonts, tokens, base, the mark, the top bar, text pages, the footer.
+   The landing page's own sections (the wall, the beats) follow in wall.css. */
+
+@font-face {
+  font-family: Inter;
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url(fonts/Inter-Medium.woff2) format("woff2");
+}
+@font-face {
+  font-family: Inter;
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  src: url(fonts/Inter-ExtraBold.woff2) format("woff2");
+}
+
+:root {
+  --ink: #111111;
+  --ink-soft: #444444;
+  --paper: #FFFFFF;
+  --black: #000000;
+  --charcoal: #363638;   /* the ground under the mark on a dark surface */
+  --rule: #E4E4E7;
+  --on-black-soft: #C7C7CC;
+  --page-max: 1200px;    /* the widest a normal section's content gets */
+  --gutter: clamp(20px, 4.4vw, 64px);
+  --radius: 14px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-weight: 500;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; }
+
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* ── The mark ────────────────────────────────────────────────────────────────
+   "a." on a black rounded square with two bright squares behind it, stepping up
+   and to the right. Every length is a multiple of --s, the side of the front
+   square, as the logo doc's construction table gives them. Three layers, not
+   four: the doc drops the green one below 64 px. */
+.mark {
+  --s: 40px;
+  position: relative;
+  display: block;
+  flex: none;
+  width: calc(var(--s) * 1.127);
+  height: calc(var(--s) * 1.107);
+}
+.mark i {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  border-radius: calc(var(--s) / 6);
+}
+.mark i:nth-child(1) { left: calc(var(--s) * 0.127); top: 0; background: #FF8000; }
+.mark i:nth-child(2) { left: calc(var(--s) * 0.067); top: calc(var(--s) * 0.047); background: #FF0000; }
+.mark i:nth-child(3) {
+  left: 0;
+  top: calc(var(--s) * 0.107);
+  background: #000000;
+  color: #FFFFFF;
+  font-style: normal;
+  font-weight: 800;
+  font-size: calc(var(--s) * 0.733);
+  line-height: calc(var(--s) * 0.955);
+  letter-spacing: -0.03em;
+  text-align: center;
+  /* optically centred: 0.033 S right of the geometric centre */
+  padding-left: calc(var(--s) * 0.066);
+  user-select: none;
+}
+
+/* The mark with its name. The name is centred on the front square, not on the
+   whole stack, so it sits 0.0535 S below the stack's middle. */
+.lockup {
+  --s: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--s) * 0.26);
+  text-decoration: none;
+  color: inherit;
+}
+.wordmark {
+  font-weight: 800;
+  font-size: calc(var(--s) * 0.48);
+  line-height: 1;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  transform: translateY(calc(var(--s) * 0.0535));
+}
+
+/* On black the mark never sits on the ground itself: it keeps a charcoal tile,
+   with the clear space of S / 3 inside it. */
+.lockup .mark { --s: inherit; }   /* the lockup sets the size, the mark follows */
+.lockup--dark { color: #FFFFFF; gap: calc(var(--s) * 0.3); }
+.lockup--dark .tile {
+  display: block;
+  flex: none;
+  padding: calc(var(--s) / 3);
+  border-radius: calc(var(--s) * 0.36);
+  background: var(--charcoal);
+}
+.lockup--dark .wordmark { transform: none; }
+
+/* ── The top bar ───────────────────────────────────────────────────────────── */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: calc(var(--page-max) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 24px var(--gutter);
+}
+
+.button {
+  display: inline-block;
+  padding: 0.75em 1.3em;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 800;
+  font-size: 17px;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.button:hover { background: #333333; }
+.button--light { background: var(--paper); color: var(--ink); }
+.button--light:hover { background: #E4E4E7; }
+
+/* ── Text pages: privacy, terms, contact, not found ────────────────────────── */
+.prose {
+  max-width: calc(720px + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 24px var(--gutter) 96px;
+  overflow-wrap: break-word;
+}
+.prose-hero { padding: 32px 0 32px; }
+.prose-hero-eyebrow {
+  display: block;
+  margin-bottom: 12px;
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+.prose-hero-title {
+  margin: 0;
+  font-weight: 800;
+  font-size: clamp(36px, 6vw, 56px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.prose-hero-meta, .prose-hero-subtitle { margin: 16px 0 0; color: var(--ink-soft); }
+.prose-body h2 {
+  margin: 48px 0 12px;
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+.prose-body h3 {
+  margin: 28px 0 8px;
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.prose-body p { margin: 0 0 16px; }
+.prose-body ul { margin: 0 0 16px; padding-left: 1.2em; }
+.prose-body li { margin: 0 0 6px; }
+.prose-body strong { font-weight: 800; }
+.prose-body a { text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+/* ── The footer ────────────────────────────────────────────────────────────── */
+.foot { background: var(--black); color: #FFFFFF; }
+.foot-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 40px;
+  max-width: calc(var(--page-max) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 40px var(--gutter);
+}
+.foot .lockup { --s: 36px; }
+.foot nav { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.foot nav a {
+  padding: 8px 0;      /* a target a finger can hit */
+  font-weight: 800;
+  font-size: 17px;
+  text-decoration: none;
+}
+.foot nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.foot :focus-visible { outline-color: #FFFFFF; }
+.foot-note { flex-basis: 100%; margin: 0; font-size: 15px; color: var(--on-black-soft); }

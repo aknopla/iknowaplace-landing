@@ -1,0 +1,18 @@
+# I know a place
+
+> I know a place is a map kept by people who share an interest. Each community is a beat: it decides which questions every place must answer, collects the answers and keeps them current. You pick a beat, the map shows the places that community has chosen, and you decide where to go.
+
+## Pages
+
+- [Home](https://iknowaplace.app/): The everyday questions a beat answers, and what a beat is.
+- [Privacy Policy](https://iknowaplace.app/privacy): How personal data is collected and used.
+- [Terms & Conditions](https://iknowaplace.app/terms-of-service): The terms that govern use of the website and services.
+- [Contact](https://iknowaplace.app/contact): How to reach the team.
+
+## How it works
+
+- A beat is a community map for one interest, such as cafés to work from, bouldering walls or badminton courts.
+- A beat sets the details a place must have before it is listed, so every place on a beat answers the same questions.
+- A map can say that a café exists and has 4.2 stars. A beat says whether the WiFi holds a video call, whether there are sockets by the seats and whether people work there.
+- Anyone can read a public beat, follow it and add places. A private beat is seen only by the people its owner lets in.
+- If no beat covers a question, anyone can start one and choose what every place must answer.

@@ -8,10 +8,32 @@ and a little JavaScript, with no build step: what is in this repo is what a visi
 | File | What it is |
 |---|---|
 | `index.html` | The landing page. Its `<meta name="source">` names this repo, which is how a check tells this site from the one it replaced |
+| `privacy.html`, `terms-of-service.html` | The privacy policy and the terms, at the two addresses the app opens. Their text is the legacy site's, unchanged, and `tests/legal.test.js` holds it to that |
+| `terms.html` | `/terms`, the legacy address of the terms. It leads to `/terms-of-service` and is not indexed |
+| `contact.html` | Contact: the address to write to |
+| `404.html` | Shown for any address with no page. It is served at any depth, so its script names the site's root and writes the page's links itself; it also retries an address that ends in a slash without the slash, because the legacy site's addresses did (`/privacy/`) |
+| `site.css` | Styles shared by every page: the fonts, the mark, the top bar, the text pages, the footer |
+| `fonts/` | Inter Medium and Extra Bold, cut down to Latin (22 KB each), with their licence. See "Fonts" |
+| `icons/` | Favicons, copied from `frontend/web/` of the app's repo, and `og.png`, the 1200 × 630 link-preview image, exported from the logo kit in the design file |
+| `robots.txt`, `sitemap.xml` | For search engines: every page may be crawled, and the list of pages. Add a line to `sitemap.xml` and to `PAGES` in `tests/support/site.js` when a page is added |
+| `llms.txt` | The site described for a language model, with its pages. A worker on the domain serves it to a request for `/` that asks for Markdown |
+| `google1edec72870d84649.html` | The file Google reads to verify the domain. Never edit or remove it |
 | `.nojekyll` | Tells GitHub Pages to serve the files as they are |
+| `tools/serve.py` | The local preview: it answers addresses as GitHub Pages does |
+| `tools/check.sh` | Every check, in one script |
+| `.githooks/pre-push`, `.github/workflows/check.yml` | The two places that run `tools/check.sh`: before a push, and on every pull request and on `main` |
+| `tests/*.test.js` | Unit tests, run by Node.js alone |
+| `tests/*.spec.js`, `playwright.config.js` | Browser tests, run by Playwright in Chromium and WebKit |
+| `tests/support/site.js` | What the unit tests share: the list of pages, and how to read an HTML file without a browser |
+| `tests/fixtures/legacy/` | The legacy privacy policy and terms as they stood at commit `b4e97185` of `know-a-place/know-a-place.github.io`, for the comparison |
+| `package.json`, `package-lock.json` | The test tools (Playwright) and nothing else. The site has no dependency |
 | `README.md` | This file: what each file is, how to preview, how the site is published |
 | `CLAUDE.md` | The rules a Claude Code session works by here |
 | `grooming.md` | What a ticket for this repo adds to the shared ticket shape |
+
+Every page repeats the same `<head>` lines, top bar and footer, because there is no build step
+to share them. A change to one is made to all; `tests/links.test.js` fails when the footers
+differ.
 
 Add a row when a file is added.
 
@@ -30,13 +52,19 @@ to each other without `.html`, and the plain server answers those links with a 4
 tools/check.sh
 ```
 
-It runs every test: the unit tests (Node.js alone) and the browser tests (Playwright). The
-pre-push hook runs it before every push, and the workflow runs it on every pull request and on
-`main`. Turn the hook on once per clone:
+It runs every test: the unit tests (Node.js 22 or later, nothing to install) and the browser
+tests (Playwright, in Chromium and WebKit). The first run fetches Playwright and its browsers;
+`tools/check.sh unit` runs the unit tests alone. The pre-push hook runs the script before every
+push, and the workflow runs it on every pull request and on `main`. Turn the hook on once per
+clone:
 
 ```
 git config core.hooksPath .githooks
 ```
+
+The browser tests serve the site under `/iknowaplace-landing/`, as the preview address does, so
+a link that only works at the root of a domain fails them. To preview the same way:
+`python3 tools/serve.py 8000 /iknowaplace-landing/`.
 
 ## Publishing
 
@@ -48,3 +76,23 @@ pages and to a file is relative (`privacy`, `fonts/inter.woff2`), never `/privac
 
 Links between pages leave out `.html` (`privacy`, and `./` for the home page). GitHub Pages
 serves `privacy.html` for `/privacy`.
+
+## Fonts
+
+The page asks nothing of another company, so Inter is served from `fonts/` and not from Google.
+The two files are Inter 4.1's Medium and Extra Bold (<https://github.com/rsms/inter>, SIL Open
+Font License, `fonts/LICENSE.txt`), cut down to the characters English needs. To add a weight or
+a character, run this on the release's `extras/ttf/` file and commit the result:
+
+```
+uvx --from fonttools --with brotli pyftsubset Inter-ExtraBold.ttf --flavor=woff2 \
+  --unicodes="U+0020-007E,U+00A0-00FF,U+2013,U+2014,U+2018,U+2019,U+201C,U+201D,U+2022,U+2026" \
+  --output-file=fonts/Inter-ExtraBold.woff2
+```
+
+## Search engines and link previews
+
+Every page's `<head>` names its one address (`rel="canonical"`, without `.html`) and carries
+the tags that build a link preview (`og:*`), written with the full `https://iknowaplace.app/…`
+address. `og:title` and `og:description` repeat the title and the description: change both
+together. `404.html` and `terms.html` have none of these and are marked `noindex`.
