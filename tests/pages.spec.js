@@ -6,7 +6,7 @@
 const { test, expect } = require('@playwright/test');
 const { watch, sideways } = require('./support/browser.js');
 const { TEXT_WIDTHS, TEXT_DRAWN } = require('./support/sizes.js');
-const { AT_ROOT } = require('./support/servers.js');
+const { BASE, AT_ROOT } = require('./support/servers.js');
 const data = require('../questions.js');
 
 const EMAIL = 'hi@iknowaplace.app';
@@ -267,7 +267,7 @@ for (const folder of ['icons/', 'fonts/', 'tests/support/', 'icons']) {
 }
 
 test('the preview address without its last slash leads to the site, as on Pages', async ({ page }) => {
-  await page.goto(AT_ROOT.replace('8378/', '8377/iknowaplace-landing'));
+  await page.goto(BASE.slice(0, -1));
   await page.waitForURL(/\/iknowaplace-landing\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Every day, a question no app answers.');
 });

@@ -447,7 +447,9 @@
   let opened = null;          // the open sign, or null
   let by = null;              // what opened it: 'pointer', 'tap' or 'focus'
   let pressedWith = 'mouse';  // the kind of pointer last pressed
-  let at = null;              // where the mouse last was, as "x,y"
+  let down = null;            // where a finger or a pen went down, until it lifts
+  let at = null;              // where the mouse last was on the page's window, as "x,y"
+  let moved = false;          // whether the mouse's last event was a move to a new place
 
   const signOf = (node) => {
     const found = node && node.closest ? node.closest('.sign') : null;
@@ -456,8 +458,10 @@
   // The sign that holds keyboard focus: itself, or the button inside it.
   function focused() {
     const active = document.activeElement;
-    if (!active || !wall.contains(active) || !active.matches(':focus-visible')) return null;
-    return signOf(active);
+    if (!active || !wall.contains(active)) return null;
+    let shown = true;   // a browser too old to know :focus-visible shows every focus
+    try { shown = active.matches(':focus-visible'); } catch (error) { /* keep true */ }
+    return shown ? signOf(active) : null;
   }
   function open(sign, how) {
     const columns = state && state.pick.mode === 'columns';
@@ -467,26 +471,29 @@
   }
 
   // A mouse opens the sign it moves onto. Only a real move counts: when a sign
-  // opens, the signs around it shift, and a pointer at rest then finds itself
-  // over another sign without having chosen it.
-  wall.addEventListener('pointermove', (event) => {
+  // opens or the page scrolls, the signs shift, and a pointer at rest then
+  // finds itself over another sign without having chosen it. Its place is
+  // followed over the whole page, so that it is known when the wall comes to it.
+  document.addEventListener('pointermove', (event) => {
     if (event.pointerType !== 'mouse') return;
     const here = `${event.clientX},${event.clientY}`;
-    if (here === at) return;
+    moved = here !== at;
     at = here;
+  }, true);
+  wall.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse' || !moved) return;
     const sign = signOf(event.target);
     if (sign) {
       if (sign !== opened || by !== 'pointer') open(sign, 'pointer');
     } else if (by === 'pointer' && event.target.closest('.main-box')) {
       // Over the gap between two signs the open one stays open, so crossing a
-      // gap does not close and reopen it; over the main box it closes.
-      open(null);
+      // gap does not close and reopen it. Over the main box it closes, back to
+      // the sign the keyboard is on, if it is on one.
+      open(focused(), 'focus');
     }
   });
   wall.addEventListener('pointerleave', (event) => {
     if (event.pointerType !== 'mouse') return;
-    at = null;
-    // Back to the sign the keyboard is on, if it is on one.
     if (by === 'pointer') open(focused(), 'focus');
   });
 
@@ -500,14 +507,27 @@
 
   // A finger or a pen has no hover, so a tap opens a sign: the finished tap,
   // not the press, so that a scroll which starts on a sign opens nothing and
-  // the press cannot land on a button that the same press made appear.
+  // the press cannot land on a button that the same press made appear. A
+  // click with no press behind it (detail 0) is the keyboard's, not a tap.
+  wall.addEventListener('click', (event) => {
+    if (pressedWith !== 'mouse' && event.detail !== 0) open(signOf(event.target), 'tap');
+  });
+  // A finished tap outside the wall closes the sign. It is read from the
+  // pointer and not from a click, which a phone or a tablet does not send for
+  // a tap on plain text; a scroll ends in pointercancel and closes nothing.
+  const TAP_SLOP = 10;   // px a finger may wander and still have tapped
   document.addEventListener('pointerdown', (event) => {
     pressedWith = event.pointerType || 'mouse';
-    if (pressedWith !== 'mouse' && by === 'tap' && !wall.contains(event.target)) open(null);
+    down = pressedWith === 'mouse' ? null
+      : { x: event.clientX, y: event.clientY, outside: !wall.contains(event.target) };
   }, true);
-  wall.addEventListener('click', (event) => {
-    if (pressedWith !== 'mouse') open(signOf(event.target), 'tap');
-  });
+  document.addEventListener('pointercancel', () => { down = null; }, true);
+  document.addEventListener('pointerup', (event) => {
+    const was = down;
+    down = null;
+    if (!was || !was.outside || by !== 'tap') return;
+    if (Math.hypot(event.clientX - was.x, event.clientY - was.y) <= TAP_SLOP) open(null);
+  }, true);
 
   // ── The second section ──────────────────────────────────────────────────────
 

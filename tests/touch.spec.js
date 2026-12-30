@@ -122,6 +122,9 @@ test('on a tablet a tap opens a sign, a tap on another moves on, a tap elsewhere
 });
 
 test('on a tablet a tap where a closed sign\'s button will be opens the sign and goes nowhere', async ({ page }) => {
+  // Nothing may leave for the App Store, and a test that fails must not ask it.
+  await page.route((url) => url.hostname !== '127.0.0.1', (route) => route.abort());
+  const failed = watch(page);
   await openWall(page, TABLET);
   const signs = page.locator('#wall .sign');
   const count = await signs.count();
@@ -135,6 +138,11 @@ test('on a tablet a tap where a closed sign\'s button will be opens the sign and
     await expect(signs.nth(i)).toHaveClass(/is-open/);
     expect(page.url()).toBe(address);
   }
+  // A tap that had landed on a button would have asked for its address.
+  await page.locator('.main-box').tap();
+  await expect(page.locator('#wall .sign.is-open')).toHaveCount(0);
+  expect(page.url()).toBe(address);
+  expect(failed).toEqual([]);
 });
 
 test(`at ${name(NARROWEST)}, the narrowest phone, the page fits its window`, async ({ page }) => {

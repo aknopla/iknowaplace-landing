@@ -104,7 +104,9 @@ tools/check.sh
 
 It runs every test: the unit tests (Node.js 22 or later, nothing to install) and the browser
 tests (Playwright, in Chromium and WebKit). The first run fetches Playwright and its browsers;
-`tools/check.sh unit` runs the unit tests alone. The pre-push hook runs the script before every
+`tools/check.sh unit` runs the unit tests alone. The browser tests start two preview servers,
+on ports 8377 and 8378, and refuse to run when either port is held: by another run, or by a
+server that a killed run left behind (`pgrep -fl tools/serve.py`). The pre-push hook runs the script before every
 push, and the workflow runs it on every pull request and on `main`. Turn the hook on once per
 clone:
 
