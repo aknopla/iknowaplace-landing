@@ -17,6 +17,30 @@ const NARROW = [
   { width: 320, height: 568 },
 ];
 
+// Three columns at their edges, beyond the five the ticket names: the narrowest
+// window that has them, a tablet upright, a short wide laptop, and a window
+// far wider than it is tall, where the main box has stopped growing.
+const WIDE_EDGES = [
+  { width: 700, height: 900 },
+  { width: 820, height: 1180 },
+  { width: 1366, height: 600 },
+  { width: 3840, height: 1080 },
+];
+const TABLET = WIDE_EDGES[1];
+
+// One column in a window wider than a phone: where a resized window lands.
+const STACK_WIDE = { width: 600, height: 800 };
+
+// The narrowest phone screen there is: every page still fits it.
+const NARROWEST = { width: 280, height: 653 };
+
+// Widths the text pages are checked at, between and beyond the two drawn.
+const TEXT_WIDTHS = [280, 320, 768, 1024, 1920];
+// The two sizes the text pages are drawn at (S19).
+const TEXT_DRAWN = [{ width: 1440, height: 900 }, { width: 390, height: 844 }];
+
 const name = (size) => `${size.width}x${size.height}`;
 
-module.exports = { WIDE, NARROW, ALL: [...WIDE, ...NARROW], name };
+module.exports = {
+  WIDE, NARROW, WIDE_EDGES, TABLET, STACK_WIDE, NARROWEST, TEXT_WIDTHS, TEXT_DRAWN, ALL: [...WIDE, ...NARROW], name,
+};

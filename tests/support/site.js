@@ -22,7 +22,8 @@ const htmlFiles = () => fs.readdirSync(ROOT).filter((f) => f.endsWith('.html')).
 
 // Every address an HTML file points at: href, src and the target of a refresh.
 function references(source) {
-  const html = source.replace(/<script[\s\S]*?<\/script>/g, ' '); // a script builds strings, it does not link
+  // A script's body builds strings, it does not link; its opening tag does (src).
+  const html = source.replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/g, '$1');
   const found = [];
   for (const m of html.matchAll(/\s(?:href|src)="([^"]*)"/g)) found.push(m[1]);
   for (const m of html.matchAll(/http-equiv="refresh"\s+content="[^"]*url=([^"]*)"/g)) found.push(m[1]);

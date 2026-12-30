@@ -42,8 +42,9 @@
   // Shares of the wall's width, gaps aside: left, centre, right.
   const COLUMN_SHARE = [0.29, 0.41, 0.30];
   // The main box's height as a share of its width. Its type scales with the
-  // centre column, so its height does too.
+  // centre column, so its height does too, until its type stops growing.
   const MAIN_ASPECT = 0.54;
+  const MAIN_MOST = 560;
 
   // Thresholds, in px. Each says how much room a shape needs before the wall
   // uses it; they were set by rendering the wall at many window sizes
@@ -69,7 +70,7 @@
     const wallWidth = width - 2 * gutter;
     const inner = wallWidth - 2 * gap;
     const columns = COLUMN_SHARE.map((share) => share * inner);
-    const mainHeight = columns[1] * MAIN_ASPECT;
+    const mainHeight = Math.min(columns[1] * MAIN_ASPECT, MAIN_MOST);
     const wallHeight = Math.max(
       MIN_WALL_HEIGHT,
       mainHeight + gap + MIN_UNDER_MAIN,
@@ -232,6 +233,29 @@
     return wall;
   }
 
+  // The fill of each beat's tile in the list of beats: the fill of the beat's
+  // first question, so the list and the wall agree. A beat first asked about
+  // past the ninth question, which has no fill of its own, takes the fill the
+  // fewest tiles wear. Returns [{ beat, fill }] in the order the questions
+  // first name the beats.
+  function beatFills(answered) {
+    const first = new Map();
+    answered.forEach((item, rank) => { if (!first.has(item.beat)) first.set(item.beat, rank); });
+    const worn = new Map(FILLS.map((fill) => [fill.name, 0]));
+    const wear = (fill) => { worn.set(fill.name, worn.get(fill.name) + 1); return fill.name; };
+    const out = [];
+    const late = [];
+    for (const [beat, rank] of first) {
+      const row = { beat, fill: null };
+      if (FILLS[rank]) row.fill = wear(FILLS[rank]); else late.push(row);
+      out.push(row);
+    }
+    for (const row of late) {
+      row.fill = wear(FILLS.reduce((best, fill) => (worn.get(fill.name) < worn.get(best.name) ? fill : best)));
+    }
+    return out;
+  }
+
   // The wall for a window `width` by `height` px, given how many answered
   // questions there are to show. `most` caps the answered signs: the page
   // lowers it when a sign measured in the browser does not fit after all.
@@ -241,7 +265,7 @@
     return paint(wall, width, height);
   }
 
-  const api = { pickWall, wallMetrics, restRects, shareAnEdge, FILLS, STACK_BELOW, STACK_ANSWERED, MIN_WALL_HEIGHT };
+  const api = { pickWall, wallMetrics, restRects, shareAnEdge, beatFills, FILLS, STACK_BELOW, STACK_ANSWERED, MIN_WALL_HEIGHT };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else window.ikapPicker = api;
 })();

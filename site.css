@@ -159,6 +159,14 @@ a { color: inherit; }
   :root { --mark: 30px; }
   .top .button { padding: 9px 11px; font-size: 14px; }
 }
+@media (max-width: 299.98px) {
+  /* No room for the name beside the button: the mark alone, and the link keeps
+     its label. */
+  .top .wordmark { display: none; }
+  /* Nor for an answer beside its question: the answer goes under it. */
+  .page-sign .answer { display: block; }
+  .page-sign .answer dd { text-align: left; }
+}
 
 /* ── The parts of an opened sign ─────────────────────────────────────────────
    What a sign shows under its question, on the wall and on a text page. Sizes
@@ -236,8 +244,9 @@ a { color: inherit; }
   border: 3px solid #FFFFFF;
 }
 .band :focus-visible { outline-color: var(--ink); }
-/* The page that is not there has nothing to read: black to the foot. */
-.page--lost { background: var(--black); }
+/* A page with a sign and nothing to read (no page here, a page that moved):
+   black to the foot. */
+.page--bare { background: var(--black); }
 
 .read { padding: clamp(32px, 3.81vw + 17.1px, 72px) var(--gutter) clamp(48px, 5.33vw + 27.2px, 104px); }
 .read-in { max-width: var(--page-max); margin: 0 auto; }

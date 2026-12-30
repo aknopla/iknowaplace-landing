@@ -1,7 +1,7 @@
 // The wall under 700 px, on a touch screen: one still column. S9 of AP-477.
 'use strict';
 const { test, expect } = require('@playwright/test');
-const { NARROW, name } = require('./support/sizes.js');
+const { NARROW, NARROWEST, TABLET, name } = require('./support/sizes.js');
 const { watch, settle, openWall, clipped, sideways } = require('./support/browser.js');
 const data = require('../questions.js');
 const { STACK_ANSWERED } = require('../picker.js');
@@ -93,3 +93,56 @@ for (const size of NARROW) {
     });
   });
 }
+
+// A touch screen 700 px or wider (a tablet) keeps the three-column wall. There
+// is no pointer to hover with, so a tap opens a sign.
+test('on a tablet a tap opens a sign, a tap on another moves on, a tap elsewhere closes', async ({ page }) => {
+  const size = TABLET;
+  await openWall(page, size);
+  await expect(page.locator('#wall')).toHaveAttribute('data-mode', 'columns');
+  const signs = page.locator('#wall .sign');
+  const count = await signs.count();
+  const main = await page.evaluate(() => JSON.stringify(document.querySelector('.main-box').getBoundingClientRect()));
+  for (let i = 0; i < count; i += 1) {
+    await signs.nth(i).tap({ position: { x: 12, y: 12 } });
+    await expect(signs.nth(i)).toHaveClass(/is-open/);
+    await expect(page.locator('#wall .sign.is-open')).toHaveCount(1);
+    expect(await page.evaluate(clipped)).toEqual([]);
+    expect(await page.evaluate(() => JSON.stringify(document.querySelector('.main-box').getBoundingClientRect()))).toBe(main);
+    // The button inside the opened sign can be reached: it is shown and leads on.
+    await expect(signs.nth(i).locator('.go')).toBeVisible();
+    await expect(signs.nth(i).locator('.go')).toHaveAttribute('href', data.APP_URL);
+  }
+  await page.locator('.main-box').tap();
+  await expect(page.locator('#wall .sign.is-open')).toHaveCount(0);
+  await signs.first().tap({ position: { x: 12, y: 12 } });
+  await expect(signs.first()).toHaveClass(/is-open/);
+  await page.locator('header.top').tap({ position: { x: size.width / 2, y: 10 } });
+  await expect(page.locator('#wall .sign.is-open')).toHaveCount(0);
+});
+
+test('on a tablet a tap where a closed sign\'s button will be opens the sign and goes nowhere', async ({ page }) => {
+  await openWall(page, TABLET);
+  const signs = page.locator('#wall .sign');
+  const count = await signs.count();
+  const address = page.url();
+  for (let i = 0; i < count; i += 1) {
+    // Close whatever is open, then tap the bottom left, where the button rises in.
+    await page.locator('.main-box').tap();
+    await expect(page.locator('#wall .sign.is-open')).toHaveCount(0);
+    const box = await signs.nth(i).boundingBox();
+    await signs.nth(i).tap({ position: { x: 40, y: box.height - 28 } });
+    await expect(signs.nth(i)).toHaveClass(/is-open/);
+    expect(page.url()).toBe(address);
+  }
+});
+
+test(`at ${name(NARROWEST)}, the narrowest phone, the page fits its window`, async ({ page }) => {
+  await openWall(page, NARROWEST);
+  expect(await page.evaluate(sideways)).toBe(0);
+  expect(await page.evaluate(clipped)).toEqual([]);
+  // The mark alone is the logo here; the button is whole.
+  await expect(page.locator('header.top .mark')).toBeVisible();
+  await expect(page.locator('header.top a.button')).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'I know a place, home' })).toBeVisible();
+});

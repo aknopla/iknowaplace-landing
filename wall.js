@@ -169,8 +169,8 @@
     fragment.append(measurer);
     wall.replaceChildren(fragment);
     state = { pick, key, columns, signs };
-    hovered = null;
-    tapped = null;
+    opened = null;
+    by = null;
     loaded = null;
   }
 
@@ -241,8 +241,11 @@
   let inset = 0;   // px from a sign's edge to its text: padding and outline
 
   // Sets every sign's sizes. False when a sign cannot fit even at the floor:
-  // the wall then needs fewer signs.
-  function fitColumns() {
+  // the wall then needs fewer signs. With `force` it never fails: a sign that
+  // cannot fit takes the floor sizes and may clip. That is the last resort,
+  // for a wall already down to one answered sign (a visitor whose browser
+  // enlarges all text, in a narrow window), so that every sign still opens.
+  function fitColumns(force) {
     const vw = window.innerWidth;
     gap = parseFloat(getComputedStyle(wall).columnGap);
     const first = state.signs[0].el;
@@ -276,7 +279,8 @@
     const narrow = (sign, size) => {
       const inner = sign.rowWidth - gap;
       const least = longestWord(sign, size) + 2 * inset + SPARE;
-      return least > NARROW_MOST * inner ? null : Math.max(least, NARROW_LEAST * inner);
+      if (least > NARROW_MOST * inner) return force ? NARROW_MOST * inner : null;
+      return Math.max(least, NARROW_LEAST * inner);
     };
     // A question fits when it fits its sign at its tightest, and, beside
     // another sign, at its narrowest.
@@ -290,7 +294,8 @@
 
     for (const sign of state.signs) {
       sign.fq = largest(QUESTION_FLOOR, qCeiling, (size) => questionFits(sign, size));
-      if (sign.fq === null) return false;
+      if (sign.fq === null && !force) return false;
+      if (sign.fq === null) sign.fq = QUESTION_FLOOR;
       sign.narrow = sign.partner ? narrow(sign, sign.fq) : null;
     }
 
@@ -312,9 +317,11 @@
         own = DETAILS_FLOOR;
         const fq = largest(QUESTION_FLOOR, sign.fq,
           (size) => questionFits(sign, size) && needs(sign, size, own, sign.widest) <= room);
-        if (fq === null) return false;
-        sign.fq = fq;
-        if (sign.partner) sign.narrow = narrow(sign, fq);
+        if (fq === null && !force) return false;
+        if (fq !== null) {
+          sign.fq = fq;
+          if (sign.partner) sign.narrow = narrow(sign, fq);
+        }
       }
       fd = own;
     }
@@ -328,7 +335,9 @@
         if (enough < width && needs(sign, sign.fq, fd, enough) <= geo.most - SPARE) width = enough;
       }
       sign.fd = fd;
-      sign.open = { width, height: Math.max(geo.rest, Math.ceil(needs(sign, sign.fq, fd, width)) + SPARE) };
+      // No taller than the column can give, whatever the content needs.
+      const height = Math.min(Math.ceil(needs(sign, sign.fq, fd, width)) + SPARE, geo.most);
+      sign.open = { width, height: Math.max(geo.rest, height) };
     }
 
     for (const sign of state.signs) {
@@ -341,6 +350,7 @@
   // Gives every row its height and every sign its width, for the sign that is
   // open (or none).
   function arrange(open) {
+    if (open && !open.open) open = null;   // a sign that was never sized cannot open
     for (const column of state.columns) {
       const geo = column.geo;
       const openRow = open && open.column === column ? open.row : null;
@@ -398,19 +408,22 @@
     const height = window.innerHeight;
     let most;
     let fewer = 0;   // times the wall was rebuilt with one sign fewer
+    let forced = false;
     wall.classList.add('wall--still');
     for (;;) {
       const pick = picker.pickWall(width, height, data.ANSWERED.length, most);
       build(pick);
       if (pick.mode === 'stack') { fitStack(); break; }
-      if (fitColumns() || pick.answered <= 1) break;
+      if (fitColumns(false)) break;
+      if (pick.answered <= 1) { fitColumns(true); forced = true; break; }
       most = pick.answered - 1;
       fewer += 1;
     }
-    if (state.pick.mode === 'columns') arrange(current());
+    if (state.pick.mode === 'columns') arrange(opened);
     wall.dataset.mode = state.pick.mode;
     wall.dataset.answered = String(state.pick.answered);
     wall.dataset.fewer = String(fewer);
+    wall.dataset.fit = forced ? 'forced' : 'measured';
     wall.dataset.ready = 'true';
     // Let the sizes land before anything may animate again. The class is also
     // how a test knows the wall has come to rest.
@@ -427,9 +440,14 @@
   }
 
   // ── Opening ─────────────────────────────────────────────────────────────────
+  // One sign is open at a time, and the latest input says which: the sign a
+  // mouse moves onto, the sign a finger or a pen taps, the sign keyboard focus
+  // lands on.
 
-  let hovered = null;   // the sign under a mouse or a pen
-  let tapped = null;    // the sign last touched, on a touch screen 700 px or wider
+  let opened = null;          // the open sign, or null
+  let by = null;              // what opened it: 'pointer', 'tap' or 'focus'
+  let pressedWith = 'mouse';  // the kind of pointer last pressed
+  let at = null;              // where the mouse last was, as "x,y"
 
   const signOf = (node) => {
     const found = node && node.closest ? node.closest('.sign') : null;
@@ -441,32 +459,54 @@
     if (!active || !wall.contains(active) || !active.matches(':focus-visible')) return null;
     return signOf(active);
   }
-  function current() { return hovered || tapped || focused(); }
-  function refresh() {
-    if (state && state.pick.mode === 'columns') arrange(current());
+  function open(sign, how) {
+    const columns = state && state.pick.mode === 'columns';
+    opened = columns ? sign : null;
+    by = opened ? how : null;
+    if (columns) arrange(opened);
   }
 
-  wall.addEventListener('pointerover', (event) => {
-    if (event.pointerType === 'touch') return;
+  // A mouse opens the sign it moves onto. Only a real move counts: when a sign
+  // opens, the signs around it shift, and a pointer at rest then finds itself
+  // over another sign without having chosen it.
+  wall.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    const here = `${event.clientX},${event.clientY}`;
+    if (here === at) return;
+    at = here;
     const sign = signOf(event.target);
-    // Over the gap between two signs the open one stays open, so crossing a
-    // gap does not close and reopen; over the main box it closes.
-    if (sign) hovered = sign;
-    else if (event.target.closest('.main-box')) hovered = null;
-    else return;
-    refresh();
+    if (sign) {
+      if (sign !== opened || by !== 'pointer') open(sign, 'pointer');
+    } else if (by === 'pointer' && event.target.closest('.main-box')) {
+      // Over the gap between two signs the open one stays open, so crossing a
+      // gap does not close and reopen it; over the main box it closes.
+      open(null);
+    }
   });
   wall.addEventListener('pointerleave', (event) => {
-    if (event.pointerType === 'touch') return;
-    hovered = null;
-    refresh();
+    if (event.pointerType !== 'mouse') return;
+    at = null;
+    // Back to the sign the keyboard is on, if it is on one.
+    if (by === 'pointer') open(focused(), 'focus');
   });
-  wall.addEventListener('focusin', refresh);
-  wall.addEventListener('focusout', () => requestAnimationFrame(refresh));
+
+  wall.addEventListener('focusin', () => {
+    const sign = focused();
+    if (sign) open(sign, 'focus');
+  });
+  wall.addEventListener('focusout', () => requestAnimationFrame(() => {
+    if (by === 'focus') open(focused(), 'focus');
+  }));
+
+  // A finger or a pen has no hover, so a tap opens a sign: the finished tap,
+  // not the press, so that a scroll which starts on a sign opens nothing and
+  // the press cannot land on a button that the same press made appear.
   document.addEventListener('pointerdown', (event) => {
-    if (event.pointerType !== 'touch') return;
-    tapped = wall.contains(event.target) ? signOf(event.target) : null;
-    refresh();
+    pressedWith = event.pointerType || 'mouse';
+    if (pressedWith !== 'mouse' && by === 'tap' && !wall.contains(event.target)) open(null);
+  }, true);
+  wall.addEventListener('click', (event) => {
+    if (pressedWith !== 'mouse') open(signOf(event.target), 'tap');
   });
 
   // ── The second section ──────────────────────────────────────────────────────
@@ -475,20 +515,9 @@
     const list = document.getElementById('beats');
     if (list) {
       const yours = list.querySelector('.beat--yours');
-      // One row a beat, in the order the questions first name them, each with
-      // the fill of its first question.
-      const firstRank = new Map();
-      data.ANSWERED.forEach((item, rank) => { if (!firstRank.has(item.beat)) firstRank.set(item.beat, rank); });
-      const worn = new Set([...firstRank.values()].filter((rank) => rank < picker.FILLS.length));
-      for (const [name, rank] of firstRank) {
-        // A beat first asked about past the ninth question takes the first
-        // fill no other beat's tile wears.
-        let fill = picker.FILLS[rank];
-        if (!fill) {
-          const free = picker.FILLS.findIndex((_, i) => !worn.has(i));
-          fill = picker.FILLS[Math.max(0, free)];
-          worn.add(free);
-        }
+      // One row a beat, in the order the questions first name them.
+      for (const { beat: name, fill: fillName } of picker.beatFills(data.ANSWERED)) {
+        const fill = fills.get(fillName);
         const row = el('li', 'beat');
         row.dataset.beat = name;
         const tile = el('span', 'beat-tile', 'b.');

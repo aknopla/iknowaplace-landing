@@ -113,3 +113,42 @@ test('the table of window sizes against the number of signs', (t) => {
   // Not an assertion about one number: the record the ticket asks for.
   for (const size of ALL) t.diagnostic(`${name(size)}: ${pick(size).answered} answered + 1 unanswered`);
 });
+
+test('a beat\'s tile wears the fill of its first question, and no two beats share one while a fill is free', () => {
+  const { beatFills } = require('../picker.js');
+  const rows = beatFills(ANSWERED);
+  // In the order the questions first name the beats.
+  const order = [...new Set(ANSWERED.map((item) => item.beat))];
+  assert.deepEqual(rows.map((row) => row.beat), order);
+  for (const row of rows) {
+    const rank = ANSWERED.findIndex((item) => item.beat === row.beat);
+    if (rank < FILLS.length) assert.equal(row.fill, FILLS[rank].name);
+  }
+  assert.equal(new Set(rows.map((row) => row.fill)).size, rows.length);
+});
+
+test('beats past the ninth question, and more beats than fills, still get a fill each, spread evenly', () => {
+  const { beatFills } = require('../picker.js');
+  const names = FILLS.map((f) => f.name);
+  // Ten questions of one beat, then an eleventh of another.
+  const late = beatFills([...Array(10).fill({ beat: 'a' }), { beat: 'b' }]);
+  assert.deepEqual(late.map((row) => row.beat), ['a', 'b']);
+  assert.equal(late[0].fill, names[0]);
+  assert.notEqual(late[1].fill, late[0].fill);
+  // Twenty beats: every fill is worn twice before any is worn three times.
+  const many = beatFills(Array.from({ length: 20 }, (_, i) => ({ beat: `beat-${i}` })));
+  assert.equal(many.length, 20);
+  const worn = names.map((name) => many.filter((row) => row.fill === name).length);
+  assert.ok(many.every((row) => names.includes(row.fill)));
+  assert.ok(Math.max(...worn) - Math.min(...worn) <= 1, `worn ${worn.join(', ')} times`);
+});
+
+test('the wall is no taller than a wide, short window needs: the main box stops growing', () => {
+  const { wallMetrics } = require('../picker.js');
+  // Up to about 2,700 px the box is 0.54 of its width tall; past that its type is at its ceiling.
+  assert.ok(Math.abs(wallMetrics(1440, 900).mainHeight - 0.54 * wallMetrics(1440, 900).columns[1]) < 0.001);
+  assert.equal(wallMetrics(3840, 940).mainHeight, 560);
+  assert.equal(wallMetrics(5120, 1300).mainHeight, 560);
+  // 560 for the box, the gap, and 320 px under it for a sign that opens.
+  assert.ok(wallMetrics(3840, 940).wallHeight <= 560 + 16 + 320);
+});

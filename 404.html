@@ -11,14 +11,22 @@
      (/iknowaplace-landing/ on the preview address, / on the domain) and writes
      the <base> and the links after it itself: a link written in the markup
      would be fetched from the wrong place before the <base> took effect.
-     It also retries an address that ends in a slash without the slash, because
-     the legacy site's addresses did (/privacy/, /terms/, /contact/). -->
+     It also leads the legacy site's addresses, which ended in a slash, to the
+     pages. Only those names are retried, and the target is spelt out here,
+     never taken from the address: a path such as //other.example/ must not
+     become somewhere to go, and a folder's address (/icons/) must not be
+     retried without end. -->
 <script>
 (function () {
+  var prefix = "/iknowaplace-landing/";
+  var legacy = { "privacy/": "privacy", "terms/": "terms-of-service", "terms-of-service/": "terms-of-service", "contact/": "contact" };
   var path = location.pathname;
-  var root = path.indexOf("/iknowaplace-landing/") === 0 ? "/iknowaplace-landing/" : "/";
-  if (path.length > root.length && path.charAt(path.length - 1) === "/") {
-    location.replace(path.slice(0, -1) + location.search + location.hash);
+  var onDomain = /(^|\.)iknowaplace\.app$/.test(location.hostname);
+  var root = !onDomain && path.indexOf(prefix) === 0 ? prefix : "/";
+  var rest = path.slice(root.length);
+  if (Object.prototype.hasOwnProperty.call(legacy, rest)) {
+    document.write("<style>body{display:none}</style>");
+    location.replace(root + legacy[rest] + location.search + location.hash);
     return;
   }
   document.write('<base href="' + root + '">' +
@@ -30,7 +38,7 @@
 </script>
 <noscript><base href="/"><link rel="stylesheet" href="site.css"></noscript>
 </head>
-<body class="page page--lost">
+<body class="page page--bare">
 <header class="top">
 <div class="top-in">
 <a class="lockup lockup--dark" href="./" aria-label="I know a place, home"><span class="tile" aria-hidden="true"><span class="mark"><i></i><i></i><i>a.</i></span></span><span class="wordmark">I know a place</span></a>

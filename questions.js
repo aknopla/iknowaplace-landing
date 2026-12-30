@@ -2,9 +2,10 @@
 // beats they belong to, and where the buttons lead. One file, read by the page
 // (as a script) and by the unit tests (as a module).
 //
-// To change a question, its order, a beat's rows or the button's address,
-// change it here and nowhere else. `tools/check.sh` then says what no longer
-// fits.
+// To change a question, its order or a beat's rows, change it here and nowhere
+// else. `tools/check.sh` then says what no longer fits. The buttons' address
+// (APP_URL) is also written in every page's top bar, because the text pages
+// load no script: change it there too, and tests/data.test.js holds them equal.
 (function () {
   'use strict';
 

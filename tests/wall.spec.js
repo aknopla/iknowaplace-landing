@@ -2,7 +2,7 @@
 // keyboard focus: S5, S6, S7, S8, S10 and S17 of AP-477.
 'use strict';
 const { test, expect } = require('@playwright/test');
-const { WIDE, name } = require('./support/sizes.js');
+const { WIDE, WIDE_EDGES, STACK_WIDE, name } = require('./support/sizes.js');
 const { watch, settle, openWall, clipped, sideways, rectOf } = require('./support/browser.js');
 const data = require('../questions.js');
 const picker = require('../picker.js');
@@ -110,6 +110,16 @@ for (const size of WIDE) {
         const button = sign.getByRole('link', { name: want.button });
         await expect(button).toBeVisible();
         await expect(button).toHaveAttribute('href', data.APP_URL);
+        // Shown means painted: every line of the details is opaque and in place.
+        const paint = await sign.locator('.d > *').evaluateAll((parts) => parts.map((part) => {
+          const style = getComputedStyle(part);
+          return `${style.opacity} ${style.transform} ${style.visibility}`;
+        }));
+        expect(paint.length).toBeGreaterThanOrEqual(3);
+        // The last is the button, which dims when the pointer happens to be on it.
+        const shown = paint.pop();
+        expect(['1 none visible', '0.85 none visible']).toContain(shown);
+        for (const state of paint) expect(state).toBe('1 none visible');
         // An opened sign is never smaller than it was at rest.
         const now = (await page.evaluate(signRects))[i];
         expect(now[2]).toBeGreaterThanOrEqual(atRest[i][2] - 0.5);
@@ -188,7 +198,12 @@ for (const size of WIDE) {
           others: [...column.querySelectorAll('.sign')].filter((s) => s !== one).map((s) => box(s).height),
           outline: [style.borderTopWidth, style.borderTopColor, style.backgroundColor],
           gap: parseFloat(getComputedStyle(wall).columnGap),
-          signs: [...wall.querySelectorAll('.sign--answered')].map((s) => ({ ...box(s), fill: s.dataset.fill, q: s.querySelector('.q').textContent })),
+          signs: [...wall.querySelectorAll('.sign--answered')].map((s) => ({
+            ...box(s),
+            fill: s.dataset.fill,
+            q: s.querySelector('.q').textContent,
+            painted: [getComputedStyle(s).backgroundColor, getComputedStyle(s.querySelector('.q')).color],
+          })),
         };
       });
       expect(found.lastColumn && found.aloneInRow && found.lastRow).toBe(true);
@@ -208,8 +223,12 @@ for (const size of WIDE) {
       );
       const fills = picker.FILLS.map((f) => f.name);
       let pairs = 0;
+      const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
       for (const a of found.signs) {
         expect(fills).toContain(a.fill);
+        // The fill is painted, with its ink, not only named.
+        const fill = picker.FILLS.find((f) => f.name === a.fill);
+        expect(a.painted, a.q).toEqual([rgb(fill.bg), rgb(fill.ink)]);
         for (const b of found.signs) {
           if (a === b || !touch(a, b)) continue;
           pairs += 1;
@@ -227,7 +246,7 @@ for (const size of WIDE) {
 test('the wall changes with the window: three columns, one, and back', async ({ page }) => {
   await openWall(page, { width: 1280, height: 720 });
   await expect(page.locator('#wall')).toHaveAttribute('data-mode', 'columns');
-  await page.setViewportSize({ width: 600, height: 800 });
+  await page.setViewportSize(STACK_WIDE);
   await expect(page.locator('#wall')).toHaveAttribute('data-mode', 'stack');
   await settle(page);
   expect(await page.evaluate(clipped)).toEqual([]);
@@ -239,12 +258,122 @@ test('the wall changes with the window: three columns, one, and back', async ({ 
   expect(await page.evaluate(sideways)).toBe(0);
 });
 
-test('a short, wide window still gives every sign room to open', async ({ page }) => {
-  await openWall(page, { width: 1366, height: 600 });
-  await expect(page.locator('#wall')).toHaveAttribute('data-fewer', '0');
+for (const size of WIDE_EDGES) {
+  test(`at ${name(size)}, an edge of the three-column wall, every sign has room to open`, async ({ page }) => {
+    await openWall(page, size);
+    const wall = page.locator('#wall');
+    await expect(wall).toHaveAttribute('data-mode', 'columns');
+    await expect(wall).toHaveAttribute('data-fewer', '0');
+    await expect(wall).toHaveAttribute('data-fit', 'measured');
+    expect(await page.evaluate(sideways)).toBe(0);
+    // The wall may be taller than this window, and hovering scrolls it: the
+    // main box's place is read on the page, not in the window.
+    const place = () => {
+      const r = document.querySelector('.main-box').getBoundingClientRect();
+      return [r.x + window.scrollX, r.y + window.scrollY, r.width, r.height].map((n) => Math.round(n * 10) / 10);
+    };
+    const main = await page.evaluate(place);
+    const count = await page.locator(SIGNS).count();
+    expect(count).toBeGreaterThanOrEqual(4);
+    for (let i = 0; i < count; i += 1) {
+      await page.locator(SIGNS).nth(i).hover();
+      await expect(page.locator(SIGNS).nth(i)).toHaveClass(/is-open/);
+      expect(await page.evaluate(clipped)).toEqual([]);
+      expect(await page.evaluate(place)).toEqual(main);
+    }
+    // The picker's estimate of the wall's box holds here too.
+    const metrics = picker.wallMetrics(size.width, size.height);
+    const height = await page.evaluate(() => document.getElementById('wall').getBoundingClientRect().height);
+    expect(Math.abs(height - metrics.wallHeight)).toBeLessThanOrEqual(1);
+  });
+}
+
+test('the latest input says which sign is open: the keyboard after the mouse, the mouse after the keyboard', async ({ page, browserName }) => {
+  await openWall(page, { width: 1440, height: 900 });
+  const key = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  const signs = page.locator(SIGNS);
+  const last = (await signs.count()) - 1;
+  // The mouse rests on the last sign, which is open.
+  await signs.nth(last).hover();
+  await expect(signs.nth(last)).toHaveClass(/is-open/);
+  // Tab to the first sign: it opens, though the mouse has not moved.
+  for (let press = 0; press < 6; press += 1) {
+    await page.keyboard.press(key);
+    if (await signs.first().evaluate((el) => el === document.activeElement)) break;
+  }
+  await expect(signs.first()).toBeFocused();
+  await expect(signs.first()).toHaveClass(/is-open/);
+  await expect(page.locator(`${SIGNS}.is-open`)).toHaveCount(1);
+  // The mouse moves onto another sign: that one opens.
+  await signs.nth(3).hover();
+  await expect(signs.nth(3)).toHaveClass(/is-open/);
+  await expect(page.locator(`${SIGNS}.is-open`)).toHaveCount(1);
+  // The mouse leaves the wall: the sign the keyboard is on opens again.
+  await page.mouse.move(720, 2);
+  await expect(signs.first()).toBeFocused();
+  await expect(signs.first()).toHaveClass(/is-open/);
+  // Its button is next, and its ring is the sign's ink, not the band's white.
+  await page.keyboard.press(key);
+  const button = signs.first().locator('.go');
+  await expect(button).toBeFocused();
+  await expect(signs.first()).toHaveClass(/is-open/);
+  await expect(button).toHaveCSS('outline-color', 'rgb(17, 17, 17)');
+  await expect(button).toHaveCSS('outline-style', 'solid');
+});
+
+test('a sign that opens beside the pointer does not hand the pointer\'s sign on: only a move opens', async ({ page }) => {
+  await openWall(page, { width: 1440, height: 900 });
+  const signs = page.locator(SIGNS);
+  const box = await signs.first().boundingBox();
+  const at = { x: Math.round(box.x + 30), y: Math.round(box.y + 30) };
+  await page.mouse.move(at.x, at.y);
+  await expect(signs.first()).toHaveClass(/is-open/);
+  // The wall is told the mouse "moved" to where it already is, but over
+  // another sign, as a browser does when the boxes under a resting pointer
+  // change. Then that it really moved there.
+  const move = ([x, y]) => {
+    const other = [...document.querySelectorAll('#wall .sign')].find((s) => !s.classList.contains('is-open'));
+    other.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: x, clientY: y }));
+  };
+  await page.evaluate(move, [at.x, at.y]);
+  await expect(signs.first()).toHaveClass(/is-open/);
+  await page.evaluate(move, [at.x + 1, at.y]);
+  await expect(signs.first()).not.toHaveClass(/is-open/);
+  await expect(page.locator(`${SIGNS}.is-open`)).toHaveCount(1);
+});
+
+test('the button in an opened sign dims under the pointer', async ({ page }) => {
+  await openWall(page, { width: 1440, height: 900 });
+  const sign = page.locator(SIGNS).first();
+  await sign.hover();
+  const button = sign.locator('.go');
+  await expect(button).toHaveCSS('opacity', '1');
+  await button.hover();
+  await expect(button).toHaveCSS('opacity', '0.85');
+  await expect(sign).toHaveClass(/is-open/);
+});
+
+test('a question too long to fit still leaves a wall whose signs open', async ({ page }) => {
+  // The last resort of wall.js: the wall is down to one answered sign and a
+  // word still does not fit, as for a visitor whose browser enlarges all text.
+  const long = 'Supercalifragilisticexpialidocious?';
+  await page.route('**/questions.js', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(data.UNANSWERED.q, long);
+    await route.fulfill({ response, body });
+  });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await openWall(page, { width: 700, height: 900 });
+  const wall = page.locator('#wall');
+  await expect(wall).toHaveAttribute('data-fit', 'forced');
+  await expect(wall).toHaveAttribute('data-answered', '1');
+  await expect(page.locator(`${SIGNS} .q`, { hasText: long })).toHaveCount(1);
   const count = await page.locator(SIGNS).count();
   for (let i = 0; i < count; i += 1) {
     await page.locator(SIGNS).nth(i).hover();
-    expect(await page.evaluate(clipped)).toEqual([]);
+    await expect(page.locator(SIGNS).nth(i)).toHaveClass(/is-open/);
+    await expect(page.locator(SIGNS).nth(i).locator('.go')).toBeVisible();
   }
+  expect(errors).toEqual([]);
 });

@@ -43,11 +43,23 @@ class Handler(SimpleHTTPRequestHandler):
         return found
 
     def send_head(self):
+        # The prefix without its slash leads to the prefix, as on Pages.
+        if self.prefix != "/" and self.path.split("?")[0] == self.prefix.rstrip("/"):
+            self.send_response(301)
+            self.send_header("Location", self.prefix)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return None
         try:
             return super().send_head()
         except ValueError:  # the name that cannot exist
             self.send_error(404)
             return None
+
+    def list_directory(self, path):
+        # A folder with no index.html has no page: Pages answers 404, not a listing.
+        self.send_error(404)
+        return None
 
     def send_error(self, code, message=None, explain=None):
         page = os.path.join(ROOT, "404.html")

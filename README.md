@@ -13,9 +13,9 @@ and a little JavaScript, with no build step: what is in this repo is what a visi
 | `wall.js` | Builds the wall the picker chose, sizes each sign's type by measuring it so nothing clips, and opens a sign under the pointer or on keyboard focus. Also fills the list of beats and the one opened example in the second section |
 | `wall.css` | The landing page's own styles: the wall, the signs, the second section |
 | `privacy.html`, `terms-of-service.html` | The privacy policy and the terms, at the two addresses the app opens. Their text is the legacy site's, unchanged, and `tests/legal.test.js` holds it to that. The sign's question and the list _On this page_ are added around it, each marked `data-added`, which is how the test leaves them out. See "Text pages" |
-| `terms.html` | `/terms`, the legacy address of the terms. It leads to `/terms-of-service` and is not indexed |
+| `terms.html` | `/terms`, the legacy address of the terms. It leads to `/terms-of-service`, and its `rel="canonical"` names that address, so a search engine folds the old one into the new. Where a browser does not follow the refresh it is a page of its own, with one sign and a link |
 | `contact.html` | Contact: the address to write to, on the sign and under it |
-| `404.html` | Shown for any address with no page. It is served at any depth, so its script names the site's root and writes the page's links itself; it also retries an address that ends in a slash without the slash, because the legacy site's addresses did (`/privacy/`) |
+| `404.html` | Shown for any address with no page. It is served at any depth, so its script names the site's root and writes the page's links itself; it also leads the legacy site's four addresses, which ended in a slash (`/privacy/`), to their pages. See "Known gaps" |
 | `site.css` | Styles shared by every page: the fonts, the mark, the top bar on black, the parts of an opened sign, the text pages, the footer |
 | `fonts/` | Inter Medium and Extra Bold, cut down to Latin (22 KB each), with their licence. See "Fonts" |
 | `icons/` | Favicons, copied from `frontend/web/` of the app's repo, and `og.png`, the 1200 × 630 link-preview image, exported from the logo kit in the design file |
@@ -23,13 +23,14 @@ and a little JavaScript, with no build step: what is in this repo is what a visi
 | `llms.txt` | The site described for a language model, with its pages. A worker on the domain serves it to a request for `/` that asks for Markdown |
 | `google1edec72870d84649.html` | The file Google reads to verify the domain. Never edit or remove it |
 | `.nojekyll` | Tells GitHub Pages to serve the files as they are |
-| `tools/serve.py` | The local preview: it answers addresses as GitHub Pages does |
+| `tools/serve.py` | The local preview: it answers addresses as GitHub Pages does (a page without `.html`, the 404 page for an address with no page and for a folder) |
 | `tools/check.sh` | Every check, in one script |
 | `.githooks/pre-push`, `.github/workflows/check.yml` | The two places that run `tools/check.sh`: before a push, and on every pull request and on `main` |
 | `tests/*.test.js` | Unit tests, run by Node.js alone |
 | `tests/*.spec.js`, `playwright.config.js` | Browser tests, run by Playwright in Chromium and WebKit |
 | `tests/support/site.js` | What the unit tests share: the list of pages, and how to read an HTML file without a browser |
-| `tests/support/sizes.js`, `tests/support/browser.js` | What the wall's tests share: the window sizes tested, and how a browser test opens the page, waits for the wall to come to rest and asks what is clipped |
+| `tests/support/sizes.js`, `tests/support/browser.js` | What the browser tests share: the window sizes tested, and how a test opens the page, waits for the wall to come to rest, asks what is clipped and lists what the page asked for that it should not have |
+| `tests/support/servers.js` | The two preview servers the browser tests start: the site under `/iknowaplace-landing/`, as on the preview address, and at `/`, as on the domain |
 | `tests/fixtures/legacy/` | The legacy privacy policy and terms as they stood at commit `b4e97185` of `know-a-place/know-a-place.github.io`, for the comparison |
 | `package.json`, `package-lock.json` | The test tools (Playwright) and nothing else. The site has no dependency |
 | `README.md` | This file: what each file is, how to preview, how the site is published |
@@ -47,11 +48,16 @@ Add a row when a file is added.
 
 The first section of the landing page is a wall of question signs. At 700 px and wider it is
 three columns that fill the window, and a sign opens under the pointer or on keyboard focus;
-below 700 px it is one still column and nothing opens.
+below 700 px it is one still column and nothing opens. On a touch screen 700 px or wider (a
+tablet) a tap opens a sign and a tap elsewhere closes it. One sign is open at a time, and the
+latest input says which.
 
-- **To change a question, its place in the order, a beat's answers or the button's address,**
-  edit `questions.js` and nothing else. Then run `tools/check.sh`: it opens every sign at
-  every tested window size and fails if any text is clipped.
+- **To change a question, its place in the order or a beat's answers,** edit `questions.js`
+  and nothing else. Then run `tools/check.sh`: it opens every sign at every tested window size
+  and fails if any text is clipped.
+- **To change the address the buttons lead to,** change `APP_URL` in `questions.js` and the
+  `data-app` link in every page's top bar (and the one at the foot of `index.html`), which
+  repeat it because the text pages load no script. `tests/data.test.js` fails until they agree.
 - **How many signs show** is the picker's answer (`picker.js`). It takes the questions from
   the top of the list, so a smaller window shows the first few and skips none. Its thresholds
   are in px at the top of the file.
@@ -59,6 +65,9 @@ below 700 px it is one still column and nothing opens.
   largest size, between a floor and a ceiling, at which it still fits when its sign is at its
   smallest. If a sign cannot fit even at the floor, the wall is rebuilt with one sign fewer;
   `data-fewer` on `#wall` counts how often, and the tests hold it at 0 for the tested sizes.
+  A wall down to one answered sign that still does not fit is drawn at the floor sizes and
+  may clip (`data-fit="forced"`): it takes a word of over 11 letters, which a unit test
+  refuses, or a browser set to enlarge all text.
 - **`DRAFT` in `questions.js`** is true while any value in it is a stand-in. The checks refuse
   a draft on `main` and on a pull request marked ready (`RELEASE=1 tools/check.sh` does the
   same by hand); a draft pull request may carry one.
@@ -113,7 +122,7 @@ GitHub Pages serves the root of `main`, so a merge into `main` is a release.
 
 Until the domain is moved, the site is at <https://aknopla.github.io/iknowaplace-landing/>.
 There it lives under `/iknowaplace-landing/`, and on the domain at `/`, so every link between
-pages and to a file is relative (`privacy`, `fonts/inter.woff2`), never `/privacy`.
+pages and to a file is relative (`privacy`, `fonts/Inter-Medium.woff2`), never `/privacy`.
 
 Links between pages leave out `.html` (`privacy`, and `./` for the home page). GitHub Pages
 serves `privacy.html` for `/privacy`.
@@ -136,4 +145,22 @@ uvx --from fonttools --with brotli pyftsubset Inter-ExtraBold.ttf --flavor=woff2
 Every page's `<head>` names its one address (`rel="canonical"`, without `.html`) and carries
 the tags that build a link preview (`og:*`), written with the full `https://iknowaplace.app/…`
 address. `og:title` and `og:description` repeat the title and the description: change both
-together. `404.html` and `terms.html` have none of these and are marked `noindex`.
+together. `404.html` has none of these and is marked `noindex`. `terms.html` has only the
+canonical link, to `/terms-of-service`.
+
+## Known gaps
+
+- **The legacy addresses that end in a slash answer 404 to anything but a browser.**
+  `/privacy/`, `/terms/`, `/terms-of-service/` and `/contact/` have no file, so GitHub Pages
+  answers them with the 404 page, whose script then leads a browser to the page. `curl`, a
+  link preview or a crawler that runs no script is told the page is gone. The fix is not in
+  this repo: a redirect rule for the four addresses at Cloudflare, where the domain's
+  settings are.
+- **A release can reach a returning visitor in two halves.** On the domain, Cloudflare tells
+  browsers to keep a stylesheet or a script for four hours and a page for ten minutes, so a
+  release that changes a page together with its `.css` or `.js` can show the new page with
+  the old files until they expire. When a release does that, add a version to the files'
+  addresses in the same change (`wall.css?v=2`).
+- **Cloudflare can rewrite an email address in a page** and add a script that puts it back.
+  The addresses here are wrapped in `<!--email_off-->` so that it leaves them alone and the
+  text pages stay without a script. Wrap any address added to a page the same way.

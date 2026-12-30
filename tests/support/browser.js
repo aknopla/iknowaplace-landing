@@ -2,9 +2,15 @@
 // for the wall to come to rest, and asking the page what is clipped.
 'use strict';
 
-// Every response the page asks for, so a test can say none failed.
+// Everything wrong with what the page asked for, so a test can say nothing
+// was: an answer of 400 or over, a request that failed, a script error, and
+// any request to another host. The page asks nothing of another company.
 function watch(page) {
   const failed = [];
+  page.on('request', (r) => {
+    const url = new URL(r.url());
+    if (/^https?:$/.test(url.protocol) && url.hostname !== '127.0.0.1') failed.push(`another host: ${r.url()}`);
+  });
   page.on('response', (r) => { if (r.status() >= 400) failed.push(`${r.status()} ${r.url()}`); });
   page.on('requestfailed', (r) => failed.push(`failed ${r.url()}`));
   page.on('pageerror', (e) => failed.push(`error ${e.message}`));

@@ -5,6 +5,8 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 const { watch, sideways } = require('./support/browser.js');
+const { TEXT_WIDTHS, TEXT_DRAWN } = require('./support/sizes.js');
+const { AT_ROOT } = require('./support/servers.js');
 const data = require('../questions.js');
 
 const EMAIL = 'hi@iknowaplace.app';
@@ -13,7 +15,7 @@ const TEXT_PAGES = [
   { address: 'terms-of-service', name: 'Terms & Conditions', question: 'What are the rules?', fill: 'rgb(224, 169, 18)', list: true },
   { address: 'contact', name: 'Contact us', question: 'How do I reach you?', fill: 'rgb(22, 204, 149)', list: false },
 ];
-const SIZES = [{ width: 1440, height: 900 }, { width: 390, height: 844 }];
+const SIZES = TEXT_DRAWN;
 // As drawn, in px, at 1440 and at 390.
 const TYPE = { 1440: { question: 72, h2: 34, lead: 22, text: 18 }, 390: { question: 34, h2: 27, lead: 19, text: 17 } };
 
@@ -191,7 +193,7 @@ test('the list of sections moves beside the text at 1100 px', async ({ page }) =
   }
 });
 
-for (const width of [320, 768, 1024, 1920]) {
+for (const width of TEXT_WIDTHS) {
   test(`no text page scrolls sideways or is wider than its box at ${width} px`, async ({ page }) => {
     for (const { address } of TEXT_PAGES) {
       await open(page, address, { width, height: 800 });
@@ -233,10 +235,88 @@ for (const size of SIZES) {
   });
 }
 
-test('a legacy address that ends in a slash leads to the page', async ({ page }) => {
-  await page.goto('privacy/');
-  await page.waitForURL(/\/privacy$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy Policy');
+// The legacy site's addresses ended in a slash. Pages has no page at them, so
+// the 404 page's script leads on: the status is 404, and only a browser moves.
+for (const [old, now, heading] of [
+  ['privacy/', 'privacy', 'Privacy Policy'],
+  ['terms/', 'terms-of-service', 'Terms & Conditions'],
+  ['terms-of-service/', 'terms-of-service', 'Terms & Conditions'],
+  ['contact/', 'contact', 'Contact us'],
+]) {
+  test(`the legacy address /${old} leads to /${now}`, async ({ page }) => {
+    const response = await page.goto(`${old}?from=old#top`);
+    expect(response.status()).toBe(404);
+    await page.waitForURL(new RegExp(`/iknowaplace-landing/${now}\\?from=old#top$`));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+  });
+}
+
+// A folder's address has no page either, and must not be retried: Pages leads
+// /icons back to /icons/, which would never end.
+for (const folder of ['icons/', 'fonts/', 'tests/support/', 'icons']) {
+  test(`a folder's address, /${folder}, shows the 404 page and stays there`, async ({ page }) => {
+    const failed = watch(page);
+    await page.goto(folder);
+    await expect(page.locator('.page-sign .q')).toHaveText('Where did that page go?');
+    await page.evaluate(() => document.fonts.ready);
+    expect(new URL(page.url()).pathname).toBe(`/iknowaplace-landing/${folder.replace(/\/?$/, '/')}`);
+    // One 404 for the address, and nothing else asked for twice or failed.
+    expect(failed.filter((line) => !/^404 /.test(line))).toEqual([]);
+    expect(failed.length).toBe(1);
+  });
+}
+
+test('the preview address without its last slash leads to the site, as on Pages', async ({ page }) => {
+  await page.goto(AT_ROOT.replace('8378/', '8377/iknowaplace-landing'));
+  await page.waitForURL(/\/iknowaplace-landing\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Every day, a question no app answers.');
+});
+
+test.describe('served at the root, as on the domain', () => {
+  test('an unknown address shows the 404 page with its styles, and its links lead to the root', async ({ page }) => {
+    const failed = watch(page);
+    const response = await page.goto(`${AT_ROOT}no/such/page`);
+    expect(response.status()).toBe(404);
+    await page.evaluate(() => document.fonts.ready);
+    expect(failed).toEqual([expect.stringMatching(/^404 .*\/no\/such\/page$/)]);
+    await expect(page.locator('.page-sign')).toHaveCSS('border-top-width', '3px');
+    await page.getByRole('link', { name: 'Back to the questions' }).click();
+    await page.waitForURL(AT_ROOT);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Every day, a question no app answers.');
+  });
+
+  test('a legacy address leads to its page, and the pages answer without .html', async ({ page }) => {
+    await page.goto(`${AT_ROOT}terms/`);
+    await page.waitForURL(`${AT_ROOT}terms-of-service`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Terms & Conditions');
+    expect((await page.goto(`${AT_ROOT}privacy`)).status()).toBe(200);
+  });
+
+  // A path that starts with two slashes reads as another host when it is
+  // handed to the browser as an address. The 404 page never does that.
+  for (const path of ['//other.example/', '//other.example/login/', '/%5Cother.example/', '//privacy/', '//a:b/']) {
+    test(`the address ${path} shows the 404 page and goes nowhere`, async ({ page }) => {
+      const asked = [];
+      page.on('request', (request) => asked.push(new URL(request.url()).host));
+      await page.goto(`${AT_ROOT.slice(0, -1)}${path}`);
+      await expect(page.locator('.page-sign .q')).toHaveText('Where did that page go?');
+      await expect(page.locator('.page-sign')).toHaveCSS('border-top-width', '3px');
+      expect(new URL(page.url()).host).toBe(new URL(AT_ROOT).host);
+      expect([...new Set(asked)]).toEqual([new URL(AT_ROOT).host]);
+    });
+  }
+});
+
+test('/terms, where a browser does not follow the refresh, is a whole page that links on', async ({ request, page }) => {
+  const html = await (await request.get('terms')).text();
+  // Shown without its refresh, as a browser that blocks it would.
+  await page.route('**/terms', (route) => route.fulfill({ contentType: 'text/html', body: html.replace(/<meta http-equiv="refresh"[^>]*>/, '') }));
+  await page.goto('terms');
+  await expect(page.locator('header.top .wordmark')).toBeVisible();
+  await expect(page.locator('.page-sign')).toHaveCSS('background-color', 'rgb(224, 169, 18)');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Terms & Conditions');
+  await page.getByRole('link', { name: 'Read the terms' }).click();
+  await page.waitForURL(/\/terms-of-service$/);
 });
 
 test('the footer leads to privacy, terms and contact from a text page, and the mark leads home', async ({ page }) => {

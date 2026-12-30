@@ -26,7 +26,7 @@ test('every link to this site names a file that exists', () => {
 test('no link starts at the root of the domain', () => {
   // The site is served at / on the domain and under /iknowaplace-landing/ on
   // the preview address, so "/privacy" works on one and not the other.
-  for (const file of [...htmlFiles(), 'site.css']) {
+  for (const file of [...htmlFiles(), ...fs.readdirSync(ROOT).filter((name) => name.endsWith('.css'))]) {
     const refs = file.endsWith('.css')
       ? [...read(file).matchAll(/url\(([^)]*)\)/g)].map((m) => m[1].replace(/["']/g, ''))
       : references(read(file));
@@ -120,4 +120,40 @@ test('the page makes no request to another company', () => {
     assert.doesNotMatch(read(css), /url\(\s*["']?(?:https?:)?\/\//, `${css} loads from another host`);
     assert.doesNotMatch(read(css), /@import/, `${css} imports a stylesheet`);
   }
+});
+
+test('every page\'s link-preview tags repeat its title, description and address, and name an image that exists', () => {
+  const meta = (html, key) => {
+    const found = html.match(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`));
+    return found ? found[1] : null;
+  };
+  for (const page of PAGES) {
+    const html = read(fileOf(page));
+    const title = html.match(/<title>([^<]*)<\/title>/)[1];
+    const canonical = html.match(/<link rel="canonical" href="([^"]*)"/)[1];
+    assert.equal(meta(html, 'og:title'), title, `${page || 'home'}: og:title`);
+    assert.equal(meta(html, 'og:description'), meta(html, 'description'), `${page || 'home'}: og:description`);
+    assert.equal(meta(html, 'og:url'), canonical, `${page || 'home'}: og:url`);
+    const image = meta(html, 'og:image');
+    assert.ok(image.startsWith(`${ORIGIN}/`), `${page || 'home'}: og:image is a full address on the domain`);
+    assert.ok(served(image.slice(ORIGIN.length + 1)), `${page || 'home'}: og:image names no file`);
+  }
+});
+
+test('a script named by a page is seen by these tests', () => {
+  // references() once dropped whole <script> elements, src and all.
+  assert.deepEqual(references('<script src="wall.js"></script><script>var a = \'<a href="x">\';</script>'), ['wall.js']);
+  assert.ok(references(read('index.html')).includes('wall.js'));
+});
+
+test('every email address in a page is kept from Cloudflare\'s rewriting', () => {
+  // On the domain Cloudflare replaces an address it finds in a page and adds a
+  // script that puts it back, unless the address is inside these comments.
+  for (const file of htmlFiles()) {
+    const html = read(file);
+    const body = html.slice(html.indexOf('<body'));
+    const left = body.replace(/<!--email_off-->[\s\S]*?<!--\/email_off-->/g, '');
+    assert.doesNotMatch(left, /[\w.+-]+@[\w-]+\.[\w.]+/, `${file} has an address outside <!--email_off-->`);
+  }
+  assert.match(read('contact.html'), /<!--email_off-->/);
 });

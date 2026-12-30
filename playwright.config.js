@@ -4,8 +4,11 @@
 'use strict';
 const { defineConfig, devices } = require('@playwright/test');
 
-const PORT = 8377;
-const BASE = `http://127.0.0.1:${PORT}/iknowaplace-landing/`;
+const { PORT, ROOT_PORT, BASE, AT_ROOT } = require('./tests/support/servers.js');
+
+// A server already on a port is never reused: it may be another checkout's,
+// and the tests would then pass or fail on that checkout's files.
+const server = (command, url) => ({ command, url, env: { SERVE_QUIET: '1' }, reuseExistingServer: false });
 
 module.exports = defineConfig({
   testDir: 'tests',
@@ -18,12 +21,10 @@ module.exports = defineConfig({
     baseURL: BASE,
     trace: 'retain-on-failure',
   },
-  webServer: {
-    command: `python3 tools/serve.py ${PORT} /iknowaplace-landing/`,
-    url: BASE,
-    env: { SERVE_QUIET: '1' },
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    server(`python3 tools/serve.py ${PORT} /iknowaplace-landing/`, BASE),
+    server(`python3 tools/serve.py ${ROOT_PORT}`, AT_ROOT),
+  ],
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },

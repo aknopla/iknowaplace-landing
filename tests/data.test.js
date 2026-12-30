@@ -35,6 +35,17 @@ test('every beat is asked about by a question, and has a row for each thing it a
   }
 });
 
+test('no word of a question is too long for the narrowest sign', () => {
+  // At 700 px the narrowest sign has room for about ten capitals at the
+  // smallest type. A longer word still shows (wall.js forces the fit), but
+  // clipped; say so here, where the question is written.
+  for (const q of [...data.ANSWERED.map((item) => item.q), data.UNANSWERED.q]) {
+    for (const word of q.split(/\s+/)) {
+      assert.ok(word.length <= 11, `"${word}" in "${q}" is ${word.length} characters; 11 is the most`);
+    }
+  }
+});
+
 test('no question is on the wall twice', () => {
   const all = [...data.ANSWERED.map((item) => item.q), data.UNANSWERED.q];
   assert.equal(new Set(all).size, all.length);
@@ -53,11 +64,11 @@ test('the button leads to one address, the same on every page as in the data', (
 
 test('every page has the top bar, the same on each', () => {
   const bars = new Map();
-  for (const file of [...PAGES.map(fileOf), '404.html']) {
+  for (const file of [...PAGES.map(fileOf), '404.html', 'terms.html']) {
     const bar = between(read(file), '<header class="top">', '</header>');
     assert.ok(bar, `${file} has no top bar`);
     bars.set(file, bar);
   }
-  assert.ok(bars.size >= 5);
+  assert.ok(bars.size >= 6);
   assert.equal(new Set(bars.values()).size, 1, 'the top bars differ');
 });
