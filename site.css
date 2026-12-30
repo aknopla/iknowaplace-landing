@@ -123,16 +123,6 @@ a { color: inherit; }
 .lockup--dark .wordmark { transform: none; }
 
 /* ── The top bar ───────────────────────────────────────────────────────────── */
-.bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  max-width: calc(var(--page-max) + 2 * var(--gutter));
-  margin: 0 auto;
-  padding: 24px var(--gutter);
-}
-
 .button {
   display: inline-block;
   padding: 0.75em 1.3em;
@@ -170,48 +160,145 @@ a { color: inherit; }
   .top .button { padding: 9px 11px; font-size: 14px; }
 }
 
-/* ── Text pages: privacy, terms, contact, not found ────────────────────────── */
-.prose {
-  max-width: calc(720px + 2 * var(--gutter));
-  margin: 0 auto;
-  padding: 24px var(--gutter) 96px;
-  overflow-wrap: break-word;
+/* ── The parts of an opened sign ─────────────────────────────────────────────
+   What a sign shows under its question, on the wall and on a text page. Sizes
+   are in em of the details' type, which the sign sets. --bg is the sign's
+   fill and --ink its text colour. */
+.k { margin: 0; font-weight: 800; font-size: 0.88em; }
+.w { margin: 0; padding: 0.12em 0 0.47em; font-size: 0.76em; }
+.t { margin: 0; padding-top: 0.35em; font-size: 0.88em; line-height: 1.35; }
+.answers { margin: 0; }
+.answer {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.7em;
+  padding: 0.3em 0;
+  border-top: 2px solid currentColor;
 }
-.prose-hero { padding: 32px 0 32px; }
-.prose-hero-eyebrow {
-  display: block;
-  margin-bottom: 12px;
+.answer dt, .answer dd { margin: 0; }
+.answer dd { font-weight: 800; text-align: right; }
+.go {
+  display: inline-block;
+  margin-top: 0.7em;
+  padding: 0.65em 0.95em;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
   font-weight: 800;
-  font-size: 15px;
-  color: var(--ink-soft);
+  font-size: 0.94em;
+  text-decoration: none;
 }
-.prose-hero-title {
+.go:hover { opacity: 0.85; }
+.go:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* ── Text pages: privacy, terms, contact, not found ──────────────────────────
+   The wall, turned down: the page asks one question loudly, on one sign in one
+   fill under the top bar, then answers it quietly, in ink on white. The fill
+   (--bg) is on the sign and behind a link under the pointer or on focus, and
+   nowhere else. Nothing moves, and the pages need no script. */
+.page--privacy { --bg: #279DFD; }   /* azure */
+.page--terms { --bg: #E0A912; }     /* gold */
+.page--contact { --bg: #16CC95; }   /* mint */
+
+.band { padding: 0 var(--gutter) clamp(28px, 2.67vw + 17.6px, 56px); background: var(--black); }
+.page-sign {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  min-height: clamp(190px, 5.7vw + 168px, 250px);
+  padding: clamp(18px, 0.95vw + 14.3px, 28px);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink);
+}
+.page-sign .q {
   margin: 0;
   font-weight: 800;
-  font-size: clamp(36px, 6vw, 56px);
+  font-size: clamp(30px, 3.62vw + 19.9px, 72px);
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
 }
-.prose-hero-meta, .prose-hero-subtitle { margin: 16px 0 0; color: var(--ink-soft); }
-.prose-body h2 {
-  margin: 48px 0 12px;
+.page-sign .d { font-size: clamp(16px, 0.19vw + 15.3px, 18px); line-height: 1.2; }
+.page-sign .k {
+  font-size: clamp(18px, 0.76vw + 15px, 26px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.page-sign .w { padding: 4px 0 0; font-size: clamp(13px, 0.29vw + 11.9px, 16px); line-height: 1.3; }
+.page-sign .answers { max-width: 520px; margin-top: 10px; }
+/* The sign of a page that is not there: black, with a white outline. */
+.page-sign--outlined {
+  --bg: #000000;
+  --ink: #FFFFFF;
+  border: 3px solid #FFFFFF;
+}
+.band :focus-visible { outline-color: var(--ink); }
+/* The page that is not there has nothing to read: black to the foot. */
+.page--lost { background: var(--black); }
+
+.read { padding: clamp(32px, 3.81vw + 17.1px, 72px) var(--gutter) clamp(48px, 5.33vw + 27.2px, 104px); }
+.read-in { max-width: var(--page-max); margin: 0 auto; }
+
+/* The text: one column, never wider than 680 px, at the left. */
+.prose {
+  max-width: 680px;
+  font-size: clamp(17px, 0.1vw + 16.6px, 18px);
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+.prose p { margin: 0 0 18px; }
+.prose > p:first-child { margin-bottom: 22px; font-size: clamp(19px, 0.29vw + 17.9px, 22px); line-height: 1.45; }
+.prose h2 {
+  margin: 52px 0 16px;
+  padding-top: 16px;
+  border-top: 4px solid var(--ink);
   font-weight: 800;
-  font-size: 26px;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
+  font-size: clamp(27px, 0.67vw + 24.4px, 34px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
 }
-.prose-body h3 {
+.prose > h2:first-child { margin-top: 0; }
+.prose h3 {
   margin: 28px 0 8px;
   font-weight: 800;
-  font-size: 19px;
-  line-height: 1.25;
+  font-size: clamp(19px, 0.19vw + 18.3px, 21px);
+  line-height: 1.2;
   letter-spacing: -0.015em;
 }
-.prose-body p { margin: 0 0 16px; }
-.prose-body ul { margin: 0 0 16px; padding-left: 1.2em; }
-.prose-body li { margin: 0 0 6px; }
-.prose-body strong { font-weight: 800; }
-.prose-body a { text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.prose ul { margin: 0 0 18px; padding: 0; list-style: none; }
+.prose li { position: relative; padding: 3px 0 3px 22px; }
+.prose li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.72em;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+.prose strong { font-weight: 800; }
+.prose a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.prose a:hover, .prose a:focus-visible { background: var(--bg); }
+/* A section reached from the list is not tucked under the window's edge. */
+.prose h2[id] { scroll-margin-top: 16px; }
+
+/* "On this page": one numbered row a section. Above the text, and beside it at
+   1100 px and wider. It does not follow the scroll. */
+.rail { max-width: 680px; margin: 0 0 40px; font-size: 15px; line-height: 1.25; }
+.rail-title { margin: 0; padding-bottom: 10px; font-weight: 800; }
+.rail ol { margin: 0; padding: 0; list-style: none; }
+.rail a { display: flex; gap: 10px; padding: 8px 0; border-top: 2px solid var(--ink); text-decoration: none; }
+.rail a b { flex: none; width: 22px; font-weight: 800; }
+.rail a:hover, .rail a:focus-visible { background: var(--bg); }
+@media (min-width: 1100px) {
+  .read-in { display: flex; align-items: flex-start; justify-content: space-between; gap: 80px; }
+  .prose { flex: 0 1 680px; min-width: 0; }
+  .rail { order: 2; flex: none; width: 300px; margin: 0; }
+}
 
 /* ── The footer ────────────────────────────────────────────────────────────── */
 .foot { background: var(--black); color: #FFFFFF; }

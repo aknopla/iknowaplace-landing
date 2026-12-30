@@ -12,11 +12,11 @@ and a little JavaScript, with no build step: what is in this repo is what a visi
 | `picker.js` | One pure function, `pickWall`: for a window's width and height, which signs the wall shows, in which column and row, and in which fill |
 | `wall.js` | Builds the wall the picker chose, sizes each sign's type by measuring it so nothing clips, and opens a sign under the pointer or on keyboard focus. Also fills the list of beats and the one opened example in the second section |
 | `wall.css` | The landing page's own styles: the wall, the signs, the second section |
-| `privacy.html`, `terms-of-service.html` | The privacy policy and the terms, at the two addresses the app opens. Their text is the legacy site's, unchanged, and `tests/legal.test.js` holds it to that |
+| `privacy.html`, `terms-of-service.html` | The privacy policy and the terms, at the two addresses the app opens. Their text is the legacy site's, unchanged, and `tests/legal.test.js` holds it to that. The sign's question and the list _On this page_ are added around it, each marked `data-added`, which is how the test leaves them out. See "Text pages" |
 | `terms.html` | `/terms`, the legacy address of the terms. It leads to `/terms-of-service` and is not indexed |
-| `contact.html` | Contact: the address to write to |
+| `contact.html` | Contact: the address to write to, on the sign and under it |
 | `404.html` | Shown for any address with no page. It is served at any depth, so its script names the site's root and writes the page's links itself; it also retries an address that ends in a slash without the slash, because the legacy site's addresses did (`/privacy/`) |
-| `site.css` | Styles shared by every page: the fonts, the mark, the top bar, the text pages, the footer |
+| `site.css` | Styles shared by every page: the fonts, the mark, the top bar on black, the parts of an opened sign, the text pages, the footer |
 | `fonts/` | Inter Medium and Extra Bold, cut down to Latin (22 KB each), with their licence. See "Fonts" |
 | `icons/` | Favicons, copied from `frontend/web/` of the app's repo, and `og.png`, the 1200 × 630 link-preview image, exported from the logo kit in the design file |
 | `robots.txt`, `sitemap.xml` | For search engines: every page may be crawled, and the list of pages. Add a line to `sitemap.xml` and to `PAGES` in `tests/support/site.js` when a page is added |
@@ -38,7 +38,8 @@ and a little JavaScript, with no build step: what is in this repo is what a visi
 
 Every page repeats the same `<head>` lines, top bar and footer, because there is no build step
 to share them. A change to one is made to all; `tests/links.test.js` fails when the footers
-differ.
+differ and `tests/data.test.js` when the top bars do, or when a button leads anywhere but the
+address in `questions.js`.
 
 Add a row when a file is added.
 
@@ -61,6 +62,21 @@ below 700 px it is one still column and nothing opens.
 - **`DRAFT` in `questions.js`** is true while any value in it is a stand-in. The checks refuse
   a draft on `main` and on a pull request marked ready (`RELEASE=1 tools/check.sh` does the
   same by hand); a draft pull request may carry one.
+
+## Text pages
+
+Privacy, Terms, Contact and the 404 page are the wall, turned down: the page asks one question
+loudly, on one sign in one fill under the top bar, then answers it quietly, in ink on white.
+
+- **One fill a page,** set on `<body>` (`page--privacy` azure, `page--terms` gold,
+  `page--contact` mint). It is on the sign and behind a link under the pointer or on keyboard
+  focus, and nowhere else. The 404 page has the outlined sign, black with a white outline.
+- **The text is one column, never wider than 680 px.** The two legal pages have a list _On
+  this page_, one numbered row a section: above the text, and beside it at 1100 px and wider.
+  When a section is added to a legal page, give its `<h2>` an `id` and add its row to the
+  list; `tests/legal.test.js` fails when the two differ.
+- **Nothing moves,** and these pages load no script (the 404 page has the few lines that find
+  the site's root).
 
 ## Preview
 

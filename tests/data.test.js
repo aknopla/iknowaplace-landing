@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const data = require('../questions.js');
-const { read } = require('./support/site.js');
+const { read, htmlFiles, between, PAGES, fileOf } = require('./support/site.js');
 
 // questions.js sets DRAFT while a question, an answer or the button's address
 // is a stand-in that has not been confirmed. A draft may be pushed and shown on
@@ -40,10 +40,24 @@ test('no question is on the wall twice', () => {
   assert.equal(new Set(all).size, all.length);
 });
 
-test('the button leads to one address, the same in the page as in the data', () => {
+test('the button leads to one address, the same on every page as in the data', () => {
   assert.match(data.APP_URL, /^https:\/\//);
-  const html = read('index.html');
-  const links = [...html.matchAll(/<a\b[^>]*data-app[^>]*>/g)].map((m) => m[0]);
-  assert.ok(links.length >= 2, 'the top bar and the second section each have the button');
-  for (const link of links) assert.ok(link.includes(`href="${data.APP_URL}"`), link);
+  // The pages have no build step, so the address is written into each one.
+  for (const file of htmlFiles()) {
+    const links = [...read(file).matchAll(/<a\b[^>]*data-app[^>]*>/g)].map((m) => m[0]);
+    for (const link of links) assert.ok(link.includes(`href="${data.APP_URL}"`), `${file}: ${link}`);
+  }
+  const home = [...read('index.html').matchAll(/<a\b[^>]*data-app[^>]*>/g)];
+  assert.equal(home.length, 2, 'the top bar and the second section each have the button');
+});
+
+test('every page has the top bar, the same on each', () => {
+  const bars = new Map();
+  for (const file of [...PAGES.map(fileOf), '404.html']) {
+    const bar = between(read(file), '<header class="top">', '</header>');
+    assert.ok(bar, `${file} has no top bar`);
+    bars.set(file, bar);
+  }
+  assert.ok(bars.size >= 5);
+  assert.equal(new Set(bars.values()).size, 1, 'the top bars differ');
 });

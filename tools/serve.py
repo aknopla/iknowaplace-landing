@@ -22,6 +22,14 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+class Server(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        # A browser that drops a connection mid-answer is not an error here.
+        if isinstance(sys.exc_info()[1], (ConnectionResetError, BrokenPipeError)):
+            return
+        super().handle_error(request, client_address)
+
+
 class Handler(SimpleHTTPRequestHandler):
     prefix = "/"
 
@@ -65,7 +73,7 @@ if __name__ == "__main__":
     if not (prefix.startswith("/") and prefix.endswith("/")):
         sys.exit("the prefix starts and ends with a slash, such as /iknowaplace-landing/")
     Handler.prefix = prefix
-    server = ThreadingHTTPServer(("127.0.0.1", port), partial(Handler, directory=ROOT))
+    server = Server(("127.0.0.1", port), partial(Handler, directory=ROOT))
     print(f"http://localhost:{port}{prefix}", flush=True)
     try:
         server.serve_forever()
