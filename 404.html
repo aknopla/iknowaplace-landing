@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="source" content="aknopla/iknowaplace-landing">
+<meta name="robots" content="noindex">
+<title>Page not found - I know a place</title>
+<!-- This page is served for any address with no page, at any depth, so nothing
+     here can be relative to the address. The script names the site's root
+     (/iknowaplace-landing/ on the preview address, / on the domain) and writes
+     the <base> and the links after it itself: a link written in the markup
+     would be fetched from the wrong place before the <base> took effect.
+     It also leads the legacy site's addresses, which ended in a slash, to the
+     pages. Only those names are retried, and the target is spelt out here,
+     never taken from the address: a path such as //other.example/ must not
+     become somewhere to go, and a folder's address (/icons/) must not be
+     retried without end. -->
+<script>
+(function () {
+  var prefix = "/iknowaplace-landing/";
+  var legacy = { "privacy/": "privacy", "terms/": "terms-of-service", "terms-of-service/": "terms-of-service", "contact/": "contact" };
+  var path = location.pathname;
+  var onDomain = /(^|\.)iknowaplace\.app$/.test(location.hostname);
+  var root = !onDomain && path.indexOf(prefix) === 0 ? prefix : "/";
+  var rest = path.slice(root.length);
+  if (Object.prototype.hasOwnProperty.call(legacy, rest)) {
+    document.write("<style>body{display:none}</style>");
+    location.replace(root + legacy[rest] + location.search + location.hash);
+    return;
+  }
+  document.write('<base href="' + root + '">' +
+    '<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">' +
+    '<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">' +
+    '<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">' +
+    '<link rel="stylesheet" href="site.css">');
+})();
+</script>
+<noscript><base href="/"><link rel="stylesheet" href="site.css"></noscript>
+</head>
+<body class="page page--bare">
+<header class="top">
+<div class="top-in">
+<a class="lockup lockup--dark" href="./" aria-label="I know a place, home"><span class="tile" aria-hidden="true"><span class="mark"><i></i><i></i><i>a.</i></span></span><span class="wordmark">I know a place</span></a>
+<a class="button button--light" data-app href="https://apps.apple.com/app/id6747653382">Get the app</a>
+</div>
+</header>
+<main>
+<div class="band">
+<div class="page-sign page-sign--outlined">
+<p class="q">Where did that page go?</p>
+<div class="d">
+<h1 class="k">Page not found</h1>
+<p class="w">Nothing is at this address. It may have moved.</p>
+<a class="go" href="./">Back to the questions</a>
+</div>
+</div>
+</div>
+</main>
+<footer class="foot">
+<div class="foot-in">
+<a class="lockup lockup--dark" href="./" aria-label="I know a place, home"><span class="tile" aria-hidden="true"><span class="mark"><i></i><i></i><i>a.</i></span></span><span class="wordmark">I know a place</span></a>
+<nav aria-label="Site">
+<a href="privacy">Privacy</a>
+<a href="terms-of-service">Terms</a>
+<a href="contact">Contact</a>
+</nav>
+</div>
+</footer>
+</body>
+</html>

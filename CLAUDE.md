@@ -15,7 +15,9 @@ the checks are in [`README.md`](README.md). Read it first.
   no analytics and no cookie. A change that adds a request to another host is a decision for
   Ivan, not a detail.
 - **Every link is relative**, because the site is served at `/` on the domain and under
-  `/iknowaplace-landing/` on the preview address.
+  `/iknowaplace-landing/` on the preview address. The one exception is `404.html`, which is
+  served at any depth: its script names the site's root, and without scripts it can only
+  name `/`.
 
 ## Where the rules come from
 
