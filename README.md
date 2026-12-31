@@ -54,7 +54,9 @@ latest input says which.
 
 - **To change a question, its place in the order or a beat's answers,** edit `questions.js`
   and nothing else. Then run `tools/check.sh`: it opens every sign at every tested window size
-  and fails if any text is clipped.
+  and fails if any text is clipped. The places on the signs are made up, with their answers,
+  and the page names no city: search for a new name first and drop one that is somebody's
+  business, and write a price with a bare `$`.
 - **To change the address the buttons lead to,** change `APP_URL` in `questions.js` and the
   `data-app` link in every page's top bar (and the one at the foot of `index.html`), which
   repeat it because the text pages load no script. `tests/data.test.js` fails until they agree.
@@ -152,6 +154,9 @@ canonical link, to `/terms-of-service`.
 
 ## Known gaps
 
+- **The buttons lead to a placeholder.** `APP_URL` is an App Store address that answers 404
+  until the app's own address is known. Put that address in `questions.js` and in every
+  page's top bar (a unit test holds them equal) before the domain is moved to this site.
 - **The legacy addresses that end in a slash answer 404 to anything but a browser.**
   `/privacy/`, `/terms/`, `/terms-of-service/` and `/contact/` have no file, so GitHub Pages
   answers them with the 404 page, whose script then leads a browser to the page. `curl`, a

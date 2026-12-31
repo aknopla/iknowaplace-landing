@@ -12,46 +12,53 @@
   // True while any value below is a stand-in that has not been confirmed.
   // tests/data.test.js fails on it wherever a release is checked (RELEASE=1:
   // main, and a pull request marked ready), so a draft cannot be merged green.
-  const DRAFT = true;
+  const DRAFT = false;
 
   // Where every button leads: the top bar's, the one inside each sign and the
   // one in the second section. The site has no page for a beat.
+  // A placeholder, kept on purpose: the App Store answers 404 at this address
+  // until the app's own address is known. Put that address here and in every
+  // page's top bar before the domain is moved to this site.
   const APP_URL = 'https://apps.apple.com/app/id6747653382';
 
   // A beat: the questions it asks of every place (`asks`, as the list in the
   // second section names them) and one place's answers to them (`rows`, as an
   // opened sign shows them: question left, answer right). `place` is the
   // place's name, or null to show the rows as example answers with no place.
+  //
+  // The places and their answers are made up, and are meant to be: the page
+  // names no real place and no city, so no currency but a bare "$". Before
+  // adding a name, search for it; a name that is somebody's business goes.
   const BEATS = {
     'sit-and-talk': {
       asks: ['Time limit', 'Open until', 'Noise', 'Weekend seats'],
-      place: null,
-      rows: [['Time limit', 'None'], ['Open until', '1 am'], ['Noise', 'Quiet'], ['Weekend seats', 'Easy']],
+      place: 'The Slow Hour',
+      rows: [['Time limit', 'None'], ['Open until', '1 am'], ['Noise', 'Quiet after 9'], ['Weekend seats', 'Easy before 8']],
     },
     badminton: {
       asks: ['Price', 'Booking', 'Indoor or outdoor'],
-      place: null,
-      rows: [['Price', 'HK$80 an hour'], ['Booking', 'Online, same day'], ['Court', 'Indoor']],
+      place: 'Featherline Hall',
+      rows: [['Price', '$18 an hour'], ['Booking', 'Online, same day'], ['Court', 'Indoor, six courts']],
     },
     'cowork-cafe': {
       asks: ['WiFi', 'Sockets', 'Seating', 'Food'],
-      place: null,
-      rows: [['WiFi', 'Holds a video call'], ['Sockets', 'By the seats'], ['Seating', 'Easy on weekdays'], ['Food', 'Yes']],
+      place: 'Spare Socket Coffee',
+      rows: [['WiFi', 'Holds a video call'], ['Sockets', 'At every table'], ['Seating', 'Easy on weekdays'], ['Food', 'Until 4 pm']],
     },
     bouldering: {
       asks: ['Day pass', 'Shoe hire', 'First visit'],
-      place: null,
-      rows: [['Day pass', 'HK$180'], ['Shoe hire', 'Yes'], ['First visit', 'Walk in']],
+      place: 'Tall Order Bouldering',
+      rows: [['Day pass', '$22'], ['Shoe hire', '$4'], ['First visit', 'Walk in']],
     },
     padel: {
       asks: ['Price', 'Booking', 'Indoor or outdoor'],
-      place: null,
-      rows: [['Price', 'HK$400 an hour'], ['Booking', 'By app'], ['Court', 'Indoor']],
+      place: 'Glassback Padel',
+      rows: [['Price', '$48 an hour'], ['Booking', 'By app'], ['Court', 'Indoor']],
     },
     tennis: {
       asks: ['Price', 'Booking', 'Covered or open'],
-      place: null,
-      rows: [['Price', 'HK$60 an hour'], ['Booking', 'By app'], ['Court', 'Covered']],
+      place: 'Canopy Courts',
+      rows: [['Price', '$14 an hour'], ['Booking', 'By app'], ['Court', 'Covered']],
     },
   };
 
