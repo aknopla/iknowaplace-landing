@@ -61,16 +61,24 @@ a { color: inherit; }
    fetched from the wrong place. --s is the side of the front square; the other
    lengths are the drawing's, in S. Two files, both the inverse, for black:
    - logo.svg, in the top bar: all four layers, phones included;
-   - logo-compact.svg, in the footer: red and green. */
-.lockup { --s: 30px; display: block; flex: none; }
+   - logo-compact.svg, in the footer: red and green.
+   --w is the drawing's width. The drawing is sized by it and not by its height:
+   WebKit rounds the side it is given to whole px and scales the other to match,
+   which made the drawing up to 5 px wider than its box and cut the last "e".
+   The drawing fills its file to the edge, so the box has 2 px of room around it
+   for what rounding is left; the link's margin takes them back from the layout. */
+.lockup { --s: 30px; display: block; flex: none; margin: -2px; }
 .logo {
   display: block;
-  width: calc(var(--s) * 6.2539);
+  --w: calc(var(--s) * 6.2539);
+  box-sizing: content-box;
+  width: var(--w);
   height: calc(var(--s) * 1.1467);
-  background: url(icons/logo.svg) left center / auto 100% no-repeat;
+  padding: 2px;
+  background: url(icons/logo.svg) left center / var(--w) auto no-repeat content-box border-box;
 }
 .foot .logo {
-  width: calc(var(--s) * 6.2005);
+  --w: calc(var(--s) * 6.2005);
   height: calc(var(--s) * 1.1067);
   background-image: url(icons/logo-compact.svg);
 }

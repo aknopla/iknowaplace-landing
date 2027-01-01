@@ -2,7 +2,7 @@
 // under 700 px, and the footer. S11 and S18 of AP-477.
 'use strict';
 const { test, expect } = require('@playwright/test');
-const { ALL, name } = require('./support/sizes.js');
+const { ALL, PHONE_WIDTHS, name } = require('./support/sizes.js');
 const { openWall, clipped, sideways } = require('./support/browser.js');
 const data = require('../questions.js');
 
@@ -106,7 +106,8 @@ for (const size of ALL) {
       const image = new Image();
       image.src = url;
       await image.decode();
-      const box = logo.getBoundingClientRect();
+      const style = getComputedStyle(logo);   // the drawing's own size, without the room around it
+      const box = { width: parseFloat(style.width), height: parseFloat(style.height) };
       return {
         file: url.split('/').pop(),
         width: box.width,
@@ -118,5 +119,41 @@ for (const size of ALL) {
       expect(l.width).toBeGreaterThanOrEqual(160);
       expect(Math.abs(l.stretch - 1)).toBeLessThan(0.02);   // an image's own size is in whole pixels
     }
+  });
+}
+
+// No edge of the drawing is cut by its box, whatever the browser rounds. The
+// box has room around the drawing, so the px along its four edges are black; a
+// drawing that outgrew the box would light them.
+for (const deviceScaleFactor of [1, 2, 3]) {
+  test(`the logo is whole on phones and wider, at ${deviceScaleFactor} px to a CSS px`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ deviceScaleFactor, baseURL });
+    const page = await context.newPage();
+    for (const width of [...PHONE_WIDTHS, ...ALL.map((size) => size.width)]) {
+      await openWall(page, { width, height: 800 });
+      for (const selector of ['.top .logo', '.foot .logo']) {
+        const logo = page.locator(selector);
+        await logo.scrollIntoViewIfNeeded();
+        const box = await logo.boundingBox();
+        // Whole px inside the box, so no px of the screenshot lies beyond it.
+        const x = Math.ceil(box.x);
+        const y = Math.ceil(box.y);
+        const clip = { x, y, width: Math.floor(box.x + box.width) - x, height: Math.floor(box.y + box.height) - y };
+        const shot = (await page.screenshot({ clip })).toString('base64');
+        const brightest = await page.evaluate(async (data) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${data}`;
+          await image.decode();
+          const canvas = document.createElement('canvas');
+          const [w, h] = [canvas.width, canvas.height] = [image.naturalWidth, image.naturalHeight];
+          const drawn = canvas.getContext('2d');
+          drawn.drawImage(image, 0, 0);
+          const most = (...area) => drawn.getImageData(...area).data.reduce((max, v, i) => (i % 4 === 3 ? max : Math.max(max, v)), 0);
+          return { top: most(0, 0, w, 1), right: most(w - 1, 0, 1, h), bottom: most(0, h - 1, w, 1), left: most(0, 0, 1, h), all: most(0, 0, w, h) };
+        }, shot);
+        expect.soft(brightest, `${selector} at ${width} px`).toEqual({ top: 0, right: 0, bottom: 0, left: 0, all: 255 });
+      }
+    }
+    await context.close();
   });
 }
