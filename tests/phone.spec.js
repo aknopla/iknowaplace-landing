@@ -143,7 +143,7 @@ for (const address of ['privacy', 'terms-of-service']) {
 
 for (const size of PHONES) {
   test.describe(`at ${name(size)}`, () => {
-    test('S3: before any scroll the edge and the first line of the next title are on screen', async ({ page }) => {
+    test('S3: before any scroll the edge and the top of the next title are on screen', async ({ page }) => {
       await openWall(page, size);
       expect(await page.evaluate(sideways)).toBe(0);
       const at = await page.evaluate(look);
@@ -151,16 +151,17 @@ for (const size of PHONES) {
       expect(at.left).not.toBeNull();
       const degrees = Math.atan((at.left - at.right) / (at.width - 4)) * 180 / Math.PI;
       expect(Math.abs(degrees - 4)).toBeLessThan(0.3);
-      // Three lines, which wall.css counts on: the first whole, the second not begun.
+      // Three lines, which wall.css counts on. Enough of the first shows to be
+      // read, and it is cut, which says that there is more.
       expect(at.lines).toBe(3);
-      expect(at.title + at.line).toBeLessThanOrEqual(at.height);
-      expect(at.title + at.line).toBeGreaterThan(at.height - 5);
-      expect(at.title).toBeGreaterThan(at.left + 10);
+      expect((at.height - at.title) / at.line).toBeGreaterThan(0.58);
+      expect((at.height - at.title) / at.line).toBeLessThan(0.66);
+      expect(at.title).toBeGreaterThan(at.left + 5);
       // The dots have the margin to themselves.
       const dots = await page.evaluate(() => document.querySelector('.dots').getBoundingClientRect().left);
       expect(at.titleRight).toBeLessThanOrEqual(dots);
       // The signs keep most of the window.
-      expect(at.right).toBeGreaterThan(at.height * 0.75);
+      expect(at.right).toBeGreaterThan(at.height * 0.85);
       // No sign shows through the second section.
       const through = await page.evaluate(({ left }) => {
         const out = [];
@@ -171,6 +172,31 @@ for (const size of PHONES) {
         return out;
       }, at);
       expect(through).toEqual([]);
+    });
+
+    test('S10: what shows of the second section is in the shade, darker than the white main box', async ({ page }) => {
+      await openWall(page, size);
+      const at = await page.evaluate(look);
+      const column = async (x) => (await line(page, { x })).slice(Math.round(await page.evaluate((px) => {
+        const more = document.querySelector('.more');
+        for (let y = 0; y < innerHeight; y += 1) if (document.elementFromPoint(px, y) === more) return y;
+        return innerHeight;
+      }, x)) + 12);
+      // The margins, where no letter is. The right one is taller, so it ends lighter.
+      const left = await column(8);
+      const right = await column(at.width - 8);
+      expect(left.length).toBeGreaterThan(10);
+      expect(Math.max(...left)).toBeLessThan(160);
+      expect(Math.max(...right)).toBeLessThan(235);
+      expect(left[0]).toBeLessThan(100);
+      // The title can still be read: halfway down what shows of it, at its darker
+      // end, black on a grey at least three times as light.
+      const grey = (left[left.length - Math.round((at.height - at.title) / 2)] / 255) ** 2.2;
+      expect((grey + 0.05) / (0.0056 + 0.05)).toBeGreaterThan(3);
+      // And none of it is left once the section is in view.
+      await scrollTo(page, 99999);
+      const open = await line(page, { x: 8 });
+      expect(open[Math.round(at.height / 2)]).toBe(255);
     });
 
     test('S4, S5: the edge holds until the last sign is out, then lifts; the title follows 60 px later', async ({ page }) => {
@@ -205,6 +231,12 @@ for (const size of PHONES) {
         // The title is whole and the paragraph is where it always is under it.
         near(now.para, 22);
       }
+      // Under the lifted edge the shade gets lighter all the way down: the first
+      // section's black ends at its rim. In the left margin, where no letter is.
+      const open = await page.evaluate(look);
+      const under = (await line(page, { x: 8 })).slice(Math.round(open.left) + 12, Math.round(open.title + open.line));
+      for (let i = 1; i < under.length; i += 1) expect(under[i], `${i} px under the edge`).toBeGreaterThanOrEqual(under[i - 1] - 2);
+      expect(under[under.length - 1]).toBeGreaterThan(230);
       expect(await page.evaluate(sideways)).toBe(0);
     });
   });
@@ -222,7 +254,7 @@ test('S6: the edge is a black rim with a shadow under it, and no light line abov
     expect(Math.max(...column.slice(edge - 30, edge + 8)), `scrolled to ${scrolled}`).toBeLessThanOrEqual(2);
     // Then the shadow, lighter at every step until it is gone.
     const below = column.slice(edge + 12, edge + 46);
-    expect(below[0]).toBeLessThan(225);
+    expect(below[0]).toBeLessThan(100);
     for (let i = 1; i < below.length; i += 1) expect(below[i]).toBeGreaterThanOrEqual(below[i - 1] - 1);
     expect(below[below.length - 1]).toBeGreaterThan(below[0] + 20);
   }
@@ -243,6 +275,8 @@ for (const { size, ratio } of DENSITIES) {
     const context = await browser.newContext({ viewport: size, deviceScaleFactor: ratio, baseURL });
     const page = await context.newPage();
     await openWall(page, size);
+    // Without the shade, which would hide a sign's colour in its grey.
+    await page.addStyleTag({ content: '.first::after { --shade: 0px; }' });
     const margin = Math.floor(18 * ratio);
     for (const scrolled of [0, 117, 183, 250]) {
       await scrollTo(page, scrolled);
