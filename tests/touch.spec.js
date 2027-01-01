@@ -51,7 +51,9 @@ for (const size of NARROW) {
       expect(count).toBe(STACK_ANSWERED + 1);
       for (let i = 0; i < count; i += 1) {
         const sign = page.locator('#wall .sign').nth(i);
-        await sign.scrollIntoViewIfNeeded();
+        // To the middle of the window: at its top and foot the bar and the second
+        // section lie over the signs, and a tap there would be theirs.
+        await sign.evaluate((el) => el.scrollIntoView({ block: 'center' }));
         const scroll = await page.evaluate(() => window.scrollY);
         const still = await page.evaluate(everyRect);
         await sign.tap();

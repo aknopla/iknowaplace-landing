@@ -153,7 +153,7 @@ test('every page carries the same icons, and each names a file that exists', () 
 test('a script named by a page is seen by these tests', () => {
   // references() once dropped whole <script> elements, src and all.
   assert.deepEqual(references('<script src="wall.js"></script><script>var a = \'<a href="x">\';</script>'), ['wall.js']);
-  assert.ok(references(read('index.html')).includes('wall.js'));
+  assert.ok(references(read('index.html')).some((ref) => /^wall\.js(?:\?|$)/.test(ref)));
 });
 
 test('every email address in a page is kept from Cloudflare\'s rewriting', () => {
