@@ -354,6 +354,12 @@
     --line: calc(var(--title) * 0.96);
     --show: calc(var(--line) * 0.62);    /* what shows of the title while it waits */
     --peek: calc(var(--slant) + var(--rim) + var(--tight) + var(--show));
+    /* How far the white goes on below the foot of the window. Safari's bar
+       floats over the page (iOS 26 and later): the page is drawn under it,
+       some 90 px past the line that sticky boxes stop at, and the signs would
+       show there. Not more than 165 px, or at 280 px wide the white covers the
+       paragraph after the title. */
+    --under: 160px;
   }
 
   .first {
@@ -396,13 +402,13 @@
     content: "";
     display: block;
     position: sticky;
-    /* 8 px past the foot: --peek is not a whole number of px, and on a screen
-       whose px are not whole either (many Android phones) the signs would show
-       in what is left of the last row. */
-    bottom: -8px;
+    /* Past the foot, for the bar that floats there (--under). It also keeps the
+       signs out of the last row of px on a screen where --peek is not a whole
+       number of them (many Android phones). */
+    bottom: calc(-1 * var(--under));
     z-index: 1;
-    height: calc(var(--peek) + 8px);
-    margin: calc(-1 * var(--slant)) 0 -8px;
+    height: calc(var(--peek) + var(--under));
+    margin: calc(-1 * var(--slant)) 0 calc(-1 * var(--under));
     background: var(--paper);
     /* The same line, drawn a tenth past both sides, for the same reason. */
     clip-path: polygon(-10% calc(var(--slant) * 1.1), 110% calc(var(--slant) * -0.1), 110% 100%, -10% 100%);

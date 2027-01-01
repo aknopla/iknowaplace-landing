@@ -89,6 +89,10 @@ Under 700 px, two things keep the way on in view.
   edge lifts, and the title waits 60 px longer, which opens the space above it. It is CSS alone:
   three boxes that stick to the foot of the window. Its lengths are named at the top of that
   part: `--show` is how much of the title peeks, `--shade` how far the shadow falls.
+- **The page is drawn below the foot of the window too,** under the bar that floats there in
+  Safari on iOS 26 and later. `--under` is how far the sheet's white goes on past the foot, so
+  that no sign shows through the bar. Playwright has no such bar: a test lifts the page to look
+  there, and a change to the sheet is also looked at in Safari in an iOS simulator.
 - **Two dots in the right margin** say that there are two sections, and the lit one is in view
   (`renderDots` in `wall.js`). Without scripts there are none.
 - **The sheet and the dots need a window 500 px tall.** A phone held sideways has neither, nor

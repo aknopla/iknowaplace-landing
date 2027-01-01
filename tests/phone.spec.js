@@ -288,6 +288,40 @@ for (const { size, ratio } of DENSITIES) {
   });
 }
 
+// Safari's bar floats over the page on iOS 26 and later, and the page is drawn
+// under it, below the line that sticky boxes stop at. No browser here has such a
+// bar, so the page is drawn higher by UNDER, which shows what lies below the foot.
+const UNDER = 120;
+for (const size of PHONES) {
+  test(`at ${name(size)} no sign shows below the foot of the window, under a floating bar`, async ({ page }) => {
+    await openWall(page, size);
+    // Without the shade and the title, so that all there should be is white.
+    await page.addStyleTag({ content: `
+      .first::after { --shade: 0px; }
+      .more h2, .dots { visibility: hidden; }
+      main { transform: translateY(-${UNDER}px); }` });
+    const lift = await liftsAt(page);
+    for (const scrolled of [0, Math.round(lift / 3), Math.round(lift / 2), lift - 1]) {
+      await scrollTo(page, scrolled);
+      for (const x of [0.2, 0.45, 0.8].map((part) => Math.round(size.width * part))) {
+        const below = (await line(page, { x })).slice(-UNDER);
+        expect(Math.min(...below), `x ${x}, scrolled to ${scrolled}`).toBeGreaterThan(250);
+      }
+    }
+  });
+
+  test(`at ${name(size)} the white under the sheet does not cover the paragraph after the title`, async ({ page }) => {
+    await openWall(page, size);
+    await scrollTo(page, (await liftsAt(page)) + AIR + 200);
+    const covered = await page.evaluate(() => {
+      const para = document.querySelector('.more-para');
+      const box = para.getBoundingClientRect();
+      return !para.contains(document.elementFromPoint(box.left + 4, box.top + 1));
+    });
+    expect(covered).toBe(false);
+  });
+}
+
 test('S3: the title is in its place before Inter arrives, in a font that sets it in two lines', async ({ page }) => {
   await openWall(page, PHONE);
   const withInter = await page.evaluate(look);
