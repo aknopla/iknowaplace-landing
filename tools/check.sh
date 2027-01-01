@@ -12,9 +12,9 @@
 # Playwright's browsers (npx playwright install chromium webkit). Both are
 # fetched here when they are missing; neither is part of the site.
 #
-# On a Mac with its screen locked the browser tests are skipped, with a line that
-# says so: headless browsers can stall there, and a stalled run is the suspected
-# cause of a night the Mac ran out of memory. The workflow still runs them.
+# On a Mac with its screen locked the script stops before the browser tests and
+# fails, so a push stops too: headless browsers can stall there, and a stalled run
+# is the suspected cause of a night the Mac ran out of memory. Unlock and rerun.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -30,8 +30,8 @@ node --test "tests/*.test.js"
 # "IOConsoleLocked" = Yes while the screen is locked. Anything else, an answer
 # that cannot be read included, runs the tests.
 if [ "$(uname)" = Darwin ] && ioreg -n Root -d1 2>/dev/null | grep -q '"IOConsoleLocked" = Yes'; then
-  echo "check: browser tests SKIPPED, the screen is locked. The workflow runs them on the pull request." >&2
-  exit 0
+  echo "check: the browser tests have NOT run: the screen is locked. Unlock it and run this again." >&2
+  exit 1
 fi
 
 echo "check: browser tests"

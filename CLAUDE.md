@@ -56,9 +56,10 @@ instructions, not here.
   once the `check` workflow is green on it and the review is written. Then it reads the live
   address back and moves the ticket to Review. `grooming.md` has the conditions.
 - **`tools/check.sh` is the one gate.** The hook, the workflow and a session all run that and
-  nothing else, so a test added to it runs everywhere. With the Mac's screen locked it skips
-  the browser tests. Do not run `npx playwright test` by hand then either: headless browsers
-  can stall on a locked Mac. Push, read the workflow's run, and say the browser tests ran there.
+  nothing else, so a test added to it runs everywhere. With the Mac's screen locked it
+  fails before the browser tests, and so does a push: headless browsers can stall there. Ask
+  for the screen to be unlocked, then run it again. Do not push with `--no-verify`, and do not
+  run `npx playwright test` by hand instead.
 
 ## What a session does without asking
 
