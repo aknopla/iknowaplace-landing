@@ -103,6 +103,9 @@ a { color: inherit; }
   display: inline-flex;
   align-items: flex-end;
   gap: calc(var(--s) * 0.26);
+  /* As drawn: without this Chromium on Linux rounds each letter to whole pixels.
+     On the "a." and the name alike, or their baselines round apart. */
+  text-rendering: geometricPrecision;
   text-decoration: none;
   color: inherit;
 }
@@ -112,8 +115,6 @@ a { color: inherit; }
   font-size: calc(var(--s) * 0.7333);
   line-height: 1.21;
   letter-spacing: -0.025em;
-  /* As drawn: without this Chromium on Linux rounds each letter to whole pixels. */
-  text-rendering: geometricPrecision;
   white-space: nowrap;
 }
 
