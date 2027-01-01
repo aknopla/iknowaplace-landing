@@ -178,8 +178,8 @@ It is drawn from the logo kit in the design file (_Logo — Variations & Media K
   under 160 px wide the top bar shows the mark alone. When the logo changes, export the
   lockups from the kit again, keep only the squares and the two letter shapes, and run the
   checks: `tests/logo.test.js` holds the files to the kit's numbers.
-- **The favicon** is the "a." alone. `icons/favicon.svg` is black on a white tile, and white
-  with no background where the browser is dark. The 16 and 32 px PNGs are its light version,
+- **The favicon** is the "a." alone. `icons/favicon.svg` has no background: it is black, and
+  white where the browser is dark. The 16 and 32 px PNGs are its light version,
   for a browser that takes no SVG icon. After changing the SVG, draw them again:
 
   ```
