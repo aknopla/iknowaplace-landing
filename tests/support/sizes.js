@@ -39,6 +39,10 @@ const NARROWEST = { width: 280, height: 653 };
 // window that has one column.
 const PHONES = [...NARROW, { width: 390, height: 664 }, NARROWEST, STACK_WIDE, { width: 699, height: 900 }];
 
+// The widths of the phones people hold, where how a browser rounds a length to
+// whole px decides whether a drawing fits its box.
+const PHONE_WIDTHS = [320, 360, 375, 390, 393, 402, 412, 430, 440];
+
 // Widths the text pages are checked at, between and beyond the two drawn.
 const TEXT_WIDTHS = [280, 320, 768, 1024, 1920];
 // The two sizes the text pages are drawn at (S19).
@@ -47,5 +51,5 @@ const TEXT_DRAWN = [{ width: 1440, height: 900 }, { width: 390, height: 844 }];
 const name = (size) => `${size.width}x${size.height}`;
 
 module.exports = {
-  WIDE, NARROW, WIDE_EDGES, TABLET, STACK_WIDE, NARROWEST, PHONES, TEXT_WIDTHS, TEXT_DRAWN, ALL: [...WIDE, ...NARROW], name,
+  WIDE, NARROW, WIDE_EDGES, TABLET, STACK_WIDE, NARROWEST, PHONES, PHONE_WIDTHS, TEXT_WIDTHS, TEXT_DRAWN, ALL: [...WIDE, ...NARROW], name,
 };

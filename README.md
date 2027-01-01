@@ -178,6 +178,9 @@ It is drawn from the logo kit in the design file (_Logo — Variations & Media K
   under 160 px wide the top bar shows the mark alone. When the logo changes, export the
   lockups from the kit again, keep only the squares and the two letter shapes, and run the
   checks: `tests/logo.test.js` holds the files to the kit's numbers.
+- **The lockup is sized by its width, in a box with 2 px of room around it.** The drawing
+  fills its file to the edge, and WebKit rounds the side it is given to whole px: sized by its
+  height, it came out up to 5 px too wide on a phone, and the last "e" was cut.
 - **The favicon** is the "a." alone. `icons/favicon.svg` has no background: it is black, and
   white where the browser is dark. The 16 and 32 px PNGs are its light version,
   for a browser that takes no SVG icon. After changing the SVG, draw them again:
