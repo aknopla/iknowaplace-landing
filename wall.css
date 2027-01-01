@@ -356,7 +356,12 @@
     --peek: calc(var(--slant) + var(--rim) + var(--tight) + var(--show));
   }
 
-  .first { padding-bottom: max(0px, calc(var(--slant) / 2 - var(--rim))); }
+  .first {
+    /* Holds the margins of the box under it. At 285 px and narrower the padding
+       is 0, and the shade's margin would pull this black down with it. */
+    display: flow-root;
+    padding-bottom: max(0px, calc(var(--slant) / 2 - var(--rim)));
+  }
   .first::after {
     content: "";
     display: block;

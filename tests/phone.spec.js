@@ -231,6 +231,12 @@ for (const size of PHONES) {
         // The title is whole and the paragraph is where it always is under it.
         near(now.para, 22);
       }
+      // Under the lifted edge the shade gets lighter all the way down: the first
+      // section's black ends at its rim. In the left margin, where no letter is.
+      const open = await page.evaluate(look);
+      const under = (await line(page, { x: 8 })).slice(Math.round(open.left) + 12, Math.round(open.title + open.line));
+      for (let i = 1; i < under.length; i += 1) expect(under[i], `${i} px under the edge`).toBeGreaterThanOrEqual(under[i - 1] - 2);
+      expect(under[under.length - 1]).toBeGreaterThan(230);
       expect(await page.evaluate(sideways)).toBe(0);
     });
   });
