@@ -150,7 +150,8 @@ test(`at ${name(NARROWEST)}, the narrowest phone, the page fits its window`, asy
   expect(await page.evaluate(sideways)).toBe(0);
   expect(await page.evaluate(clipped)).toEqual([]);
   // The mark alone is the logo here; the button is whole.
-  await expect(page.locator('header.top .mark')).toBeVisible();
+  const logo = await page.locator('header.top .logo').boundingBox();
+  expect(Math.abs(logo.width / logo.height - 1.18 / 1.1467)).toBeLessThan(0.02);
   await expect(page.locator('header.top a.button')).toBeVisible();
   await expect(page.getByRole('banner').getByRole('link', { name: 'I know a place, home' })).toBeVisible();
 });
