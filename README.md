@@ -109,8 +109,9 @@ tests (Playwright, in Chromium and WebKit). The first run fetches Playwright and
 `tools/check.sh unit` runs the unit tests alone. The browser tests start two preview servers,
 on ports 8377 and 8378, and refuse to run when either port is held: by another run, or by a
 server that a killed run left behind (`pgrep -fl tools/serve.py`). The pre-push hook runs the script before every
-push, and the workflow runs it on every pull request and on `main`. Turn the hook on once per
-clone:
+push, and the workflow runs it on every pull request and on `main`. On a Mac with its screen
+locked the script skips the browser tests and says so; the workflow still runs them. Turn the
+hook on once per clone:
 
 ```
 git config core.hooksPath .githooks

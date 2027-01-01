@@ -8,4 +8,4 @@ if ! tools/check.sh; then
   echo "pre-push: the checks failed. Push stopped." >&2
   exit 1
 fi
-echo "pre-push: the checks passed."
+echo "pre-push: the checks that ran passed."
