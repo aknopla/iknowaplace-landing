@@ -64,8 +64,8 @@
     const gutter = clamp(20, 0.038 * width + 9, 64);
     const gap = clamp(8, 0.0083 * width, 16);
     const edge = clamp(20, 0.025 * width, 36);            // above the bar and under the wall
-    const mark = clamp(36, 0.03 * width, 44);             // the side of the mark's front square
-    const bar = mark * (1.107 + 2 / 3);                   // the tile: the mark plus its clear space
+    const mark = clamp(40, 0.03 * width, 44);             // the side of the mark's front square
+    const bar = mark * 1.2;                               // the top bar
     const barGap = clamp(14, 0.018 * width, 26);
     const wallWidth = width - 2 * gutter;
     const inner = wallWidth - 2 * gap;

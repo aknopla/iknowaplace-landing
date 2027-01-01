@@ -96,3 +96,46 @@ for (const size of ALL) {
     await expect(top.locator('a.button')).toHaveCount(1);
   });
 }
+
+// The logo kit's rules for the lockup on black, at every tested window size.
+for (const size of ALL) {
+  test(`the lockup follows the logo kit at ${name(size)}`, async ({ page }) => {
+    await openWall(page, size);
+    const lockups = await page.evaluate(() => [...document.querySelectorAll('.lockup')].map((lockup) => {
+      // Where a line of text stands: the bottom of an empty inline box in it.
+      const baseline = (el) => {
+        const probe = document.createElement('span');
+        probe.style.cssText = 'display:inline-block;width:0;height:0';
+        el.append(probe);
+        const y = probe.getBoundingClientRect().bottom;
+        probe.remove();
+        return y;
+      };
+      const layers = [...lockup.querySelectorAll('.mark i')].filter((i) => i.getClientRects().length);
+      const front = layers[layers.length - 1];
+      const word = lockup.querySelector('.wordmark');
+      return {
+        side: front.getBoundingClientRect().width,
+        width: lockup.getBoundingClientRect().width,
+        gap: word.getBoundingClientRect().left - lockup.querySelector('.mark').getBoundingClientRect().right,
+        layers: layers.length,
+        fill: getComputedStyle(front).backgroundColor,
+        ink: getComputedStyle(front).color,
+        type: [parseFloat(getComputedStyle(front).fontSize), parseFloat(getComputedStyle(word).fontSize)],
+        baselines: [baseline(front), baseline(word)],
+      };
+    }));
+    expect(lockups).toHaveLength(2);
+    for (const l of lockups) {
+      expect(l.fill).toBe('rgb(255, 255, 255)');
+      expect(l.ink).toBe('rgb(0, 0, 0)');
+      // The "a" in the square and the "a" in the name: one size, one baseline.
+      expect(l.type[0]).toBeCloseTo(l.type[1], 2);
+      expect(l.side / l.type[1]).toBeCloseTo(1.36, 1);
+      expect(Math.abs(l.baselines[0] - l.baselines[1])).toBeLessThan(0.5);
+      expect(Math.abs(l.gap - 0.26 * l.side)).toBeLessThan(0.5);
+      expect(l.layers).toBe(l.side < 40 ? 2 : 3);
+      expect(Math.round(l.width)).toBeGreaterThanOrEqual(160);
+    }
+  });
+}

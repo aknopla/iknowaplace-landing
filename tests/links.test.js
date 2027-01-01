@@ -140,6 +140,16 @@ test('every page\'s link-preview tags repeat its title, description and address,
   }
 });
 
+test('every page carries the same icons, and each names a file that exists', () => {
+  // 404.html writes its own in a script, so the lines are read from the source.
+  const icons = (file) => [...read(file).matchAll(/<link rel="(?:icon|apple-touch-icon)"[^>]*href="([^"]*)"[^>]*>/g)];
+  const expected = ['icons/favicon-32.png', 'icons/favicon-16.png', 'icons/favicon.svg', 'icons/apple-touch-icon.png'];
+  for (const file of htmlFiles().filter((f) => !f.startsWith('google'))) {
+    assert.deepEqual(icons(file).map((m) => m[1]), expected, file);
+  }
+  for (const icon of expected) assert.ok(served(icon), `${icon} is missing`);
+});
+
 test('a script named by a page is seen by these tests', () => {
   // references() once dropped whole <script> elements, src and all.
   assert.deepEqual(references('<script src="wall.js"></script><script>var a = \'<a href="x">\';</script>'), ['wall.js']);
