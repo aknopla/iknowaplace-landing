@@ -10,8 +10,8 @@ and a little JavaScript, with no build step: what is in this repo is what a visi
 | `index.html` | The landing page. Its `<meta name="source">` names this repo, which is how a check tells this site from the one it replaced |
 | `questions.js` | The landing page's words that are data: the ranked questions, the beats with their answers, the one unanswered question, and the address every button leads to. See "The wall" |
 | `picker.js` | One pure function, `pickWall`: for a window's width and height, which signs the wall shows, in which column and row, and in which fill |
-| `wall.js` | Builds the wall the picker chose, sizes each sign's type by measuring it so nothing clips, and opens a sign under the pointer or on keyboard focus. Also fills the list of beats and the one opened example in the second section |
-| `wall.css` | The landing page's own styles: the wall, the signs, the second section |
+| `wall.js` | Builds the wall the picker chose, sizes each sign's type by measuring it so nothing clips, and opens a sign under the pointer or on keyboard focus. Also fills the list of beats and the one opened example in the second section, and draws the two dots a phone shows |
+| `wall.css` | The landing page's own styles: the wall, the signs, the second section, and how the first lies on the second on a phone. See "On a phone" |
 | `privacy.html`, `terms-of-service.html` | The privacy policy and the terms, at the two addresses the app opens. Their text is the legacy site's, unchanged, and `tests/legal.test.js` holds it to that. The sign's question and the list _On this page_ are added around it, each marked `data-added`, which is how the test leaves them out. See "Text pages" |
 | `terms.html` | `/terms`, the legacy address of the terms. It leads to `/terms-of-service`, and its `rel="canonical"` names that address, so a search engine folds the old one into the new. Where a browser does not follow the refresh it is a page of its own, with one sign and a link |
 | `contact.html` | Contact: the address to write to, on the sign and under it |
@@ -73,6 +73,27 @@ latest input says which.
 - **`DRAFT` in `questions.js`** is true while any value in it is a stand-in. The checks refuse
   a draft on `main` and on a pull request marked ready (`RELEASE=1 tools/check.sh` does the
   same by hand); a draft pull request may carry one.
+
+## On a phone
+
+Under 700 px, two things keep the way on in view.
+
+- **The top bar stays,** on every page (`site.css`, "The top bar"). Once the page has scrolled it
+  is 8 px shorter, and a link to a section stops with its heading below it
+  (`scroll-padding-top`).
+- **The first section lies on the second like a sheet of black paper** (`wall.css`, the last
+  part). Its lower edge is cut at 4 degrees and rests at the foot of the window, with the first
+  line of the second section's title under it, so a visitor sees from the first screen that
+  there is more. The signs leave behind the edge. After the last one the edge lifts, and the
+  title waits 60 px longer, which opens the space above it. It is CSS alone: three boxes that
+  stick to the foot of the window. Its lengths are named at the top of that part.
+- **Two dots in the right margin** say that there are two sections, and the lit one is in view
+  (`renderDots` in `wall.js`). Without scripts there are none.
+- **The sheet and the dots need a window 500 px tall.** A phone held sideways has neither, and
+  the second section follows the wall as it does on a wide window.
+- **The title must stay three lines long there,** because the sheet shows one and keeps two
+  below the window. After changing its words, run the checks: `tests/phone.spec.js` counts the
+  lines at every phone size.
 
 ## Text pages
 

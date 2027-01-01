@@ -1,5 +1,6 @@
 /* The landing page's own sections: the first section (the top bar on black and
-   the wall of signs) and the second (what a beat is, and the list of beats).
+   the wall of signs), the second (what a beat is, and the list of beats), and
+   how the first lies on the second on a phone.
    site.css holds what every page shares.
 
    The wall's boxes are laid out here; which signs it holds is picker.js's
@@ -323,4 +324,96 @@
   }
   .example { display: none; }
   .button--big { display: inline-block; padding: 18px 30px; font-size: 22px; }
+}
+
+/* ── On a phone, the first section is a sheet lying on the second ──────────────
+   So that a visitor knows from the first screen that there is a second section:
+   the wall is a black sheet whose lower edge is cut at 4 degrees, and the first
+   line of the second section's title shows under it at the foot of the window.
+   The signs leave behind the sheet's black rim. After the last one the edge
+   lifts; the title waits for --air px more, which opens the space above it, and
+   then both move with the page.
+
+   Three boxes do it, each sticky to the foot of the window until the page
+   reaches its own place: the rim (.first::after), the white under it
+   (.more::before) and the title. A sticky box cannot leave the box that holds
+   it, so the second section's boxes give up theirs and <main> holds all three.
+
+   Not in a window under 500 px tall, a phone held sideways: there is no room. */
+.dots { display: none; }
+@media (max-width: 699.98px) and (min-height: 500px) {
+  :root {
+    --slant: 7vw;                        /* the edge's rise, left to right: 4 degrees */
+    --rim: 10px;                         /* the black between the signs and the white */
+    --tight: 14px;                       /* from the edge to the title while it waits */
+    --air: 60px;                         /* what the lifting sheet adds to that */
+    --title: min(44px, 13.5vw);          /* at this size the title is three lines */
+    --line: calc(var(--title) * 0.96);
+    --first-line: calc(var(--line) + 3px);   /* the 3 px are the tail of the q */
+    --peek: calc(var(--slant) + var(--rim) + var(--tight) + var(--first-line));
+  }
+
+  .first { padding-bottom: max(0px, calc(var(--slant) / 2 - var(--rim))); }
+  .first::after {
+    content: "";
+    display: block;
+    position: sticky;
+    bottom: calc(var(--peek) - var(--slant) / 2 - var(--rim));
+    z-index: 3;
+    height: calc(var(--rim) + 2px);      /* 2 px over the white's own edge, so none of it shows above */
+    margin: calc(20px + var(--slant) / 2) calc(-1 * var(--gutter)) 0;
+    background: var(--black);
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.42), 0 12px 24px rgba(0, 0, 0, 0.34);
+    transform: skewY(-4deg);
+    pointer-events: none;
+  }
+  /* Wider than the window, so that the shadow does not fade at its sides. Only
+     where what hangs out can be cut off without making a box that scrolls. */
+  @supports (overflow-x: clip) {
+    main { overflow-x: clip; }
+    .first::after { margin-left: calc(-1 * var(--gutter) - 24px); margin-right: calc(-1 * var(--gutter) - 24px); }
+  }
+
+  .more, .more-in { display: contents; }
+  .more::before {
+    content: "";
+    display: block;
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    height: var(--peek);
+    margin-top: calc(-1 * var(--slant));
+    background: var(--paper);
+    clip-path: polygon(0 var(--slant), 100% 0, 100% 100%, 0 100%);
+  }
+  .more-in > * { margin: 22px var(--gutter) 0; }
+  .more-in > .more-cta { margin-bottom: 44px; }
+  .more-in > h2 {
+    position: sticky;
+    bottom: calc(3px - 2 * var(--line));   /* its second and third lines wait below the window */
+    z-index: 2;
+    max-width: 342px;
+    margin: calc(var(--air) - var(--first-line)) 0 0 var(--gutter);
+    font-size: var(--title);
+  }
+
+  /* Two sections, two dots, in the right margin (wall.js). The blend turns the
+     lit one white on black and black on white. */
+  .dots {
+    position: fixed;
+    top: 50%;
+    right: calc(var(--gutter) / 2 - 3.5px);
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transform: translateY(-50%);
+    mix-blend-mode: difference;
+    pointer-events: none;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #666666; transition: background 0.25s; }
+  .dot.is-on { background: #FFFFFF; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dot { transition: none; }
 }

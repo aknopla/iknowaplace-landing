@@ -1,6 +1,7 @@
 // The wall of signs, in the page. picker.js says which signs a window shows
 // and where; this file builds them, sizes their type so that nothing clips,
-// and opens a sign under the pointer or on keyboard focus.
+// and opens a sign under the pointer or on keyboard focus. It also fills the
+// second section and draws the two dots a phone shows.
 //
 // Sizes are measured, not guessed: a sign's text is set in a hidden copy of the
 // sign (the "measurer") at a candidate size and its box is read back. From
@@ -562,7 +563,28 @@
     for (const link of document.querySelectorAll('a[data-app]')) link.href = data.APP_URL;
   }
 
+  // ── The two dots ────────────────────────────────────────────────────────────
+
+  // On a phone, two dots in the margin: there are two sections, and the lit one
+  // is in view. The first section is in view while it crosses the middle of the
+  // window, which is where the dots are. wall.css says at which sizes they show.
+  function renderDots() {
+    const first = document.querySelector('.first');
+    if (!first || !window.IntersectionObserver) return;
+    const dots = el('div', 'dots');
+    dots.setAttribute('aria-hidden', 'true');
+    const pair = [el('span', 'dot is-on'), el('span', 'dot')];
+    dots.append(...pair);
+    document.body.append(dots);
+    new IntersectionObserver((entries) => {
+      const inFirst = entries[entries.length - 1].isIntersecting;
+      pair[0].classList.toggle('is-on', inFirst);
+      pair[1].classList.toggle('is-on', !inFirst);
+    }, { rootMargin: '-50% 0px -50% 0px' }).observe(first);
+  }
+
   renderMore();
+  renderDots();
   layout();
   window.addEventListener('resize', relayout);
   wide.addEventListener('change', relayout);
