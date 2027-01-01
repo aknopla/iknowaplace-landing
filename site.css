@@ -22,15 +22,16 @@
   --ink-soft: #444444;
   --paper: #FFFFFF;
   --black: #000000;
-  --charcoal: #363638;   /* the ground under the mark on a dark surface */
   --rule: #E4E4E7;
   --on-black-soft: #C7C7CC;
   --page-max: 1200px;    /* the widest a normal section's content gets */
   --gutter: clamp(20px, 3.8vw + 9px, 64px);
-  /* The black band at the top of every page. picker.js repeats these four. */
+  /* The black band at the top of every page. picker.js repeats these, as
+     they are at 700 px and wider. */
   --edge: clamp(20px, 2.5vw, 36px);      /* above the top bar, and under the band */
   --bar-gap: clamp(14px, 1.8vw, 26px);   /* between the top bar and what follows it */
-  --mark: clamp(36px, 3vw, 44px);        /* the mark in the top bar: its front square */
+  --mark: 30px;                          /* the mark in the top bar: its front square */
+  --bar: calc(var(--mark) * 1.2);        /* the top bar: room for the mark and the button */
   --radius: 14px;
 }
 
@@ -54,73 +55,65 @@ a { color: inherit; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 /* ── The mark ────────────────────────────────────────────────────────────────
-   "a." on a black rounded square with two bright squares behind it, stepping up
-   and to the right. Every length is a multiple of --s, the side of the front
-   square, as the logo doc's construction table gives them. Three layers, not
-   four: the doc drops the green one below 64 px. */
+   "a." on a rounded square with bright squares behind it, stepping up and to the
+   right. Every length is a multiple of --s, the side of the front square, as the
+   logo kit gives them. The stack loses layers as it gets smaller: two at 24 to
+   40 px, three at 40 to 64 px (the top bar at 700 px and wider). The kit adds
+   the green one only at 64 px, a size this site does not use.
+   Every mark here stands on black, so it is the kit's inverse: the front square
+   is white and the "a." black. On a light ground it would be the other way
+   round. It needs no tile behind it. */
 .mark {
-  --s: 40px;
+  --right: 0.067;   /* how far the stack reaches past the front square, in S */
+  --up: 0.06;
   position: relative;
   display: block;
   flex: none;
-  width: calc(var(--s) * 1.127);
-  height: calc(var(--s) * 1.107);
+  width: calc(var(--s) * (1 + var(--right)));
+  height: calc(var(--s) * (1 + var(--up)));
 }
 .mark i {
   position: absolute;
+  left: 0;
+  bottom: 0;
   width: var(--s);
   height: var(--s);
   border-radius: calc(var(--s) / 6);
 }
-.mark i:nth-child(1) { left: calc(var(--s) * 0.127); top: 0; background: #FF8000; }
-.mark i:nth-child(2) { left: calc(var(--s) * 0.067); top: calc(var(--s) * 0.047); background: #FF0000; }
+.mark i:nth-child(1) { display: none; left: calc(var(--s) * 0.127); bottom: calc(var(--s) * 0.107); background: #FF8000; }
+.mark i:nth-child(2) { left: calc(var(--s) * 0.067); bottom: calc(var(--s) * 0.06); background: #FF0000; }
 .mark i:nth-child(3) {
-  left: 0;
-  top: calc(var(--s) * 0.107);
-  background: #000000;
-  color: #FFFFFF;
+  background: #FFFFFF;
+  color: #000000;
   font-style: normal;
   font-weight: 800;
-  font-size: calc(var(--s) * 0.733);
-  line-height: calc(var(--s) * 0.955);
-  letter-spacing: -0.03em;
+  font-size: calc(var(--s) * 0.7333);
+  line-height: 1.21;
   text-align: center;
   /* optically centred: 0.033 S right of the geometric centre */
   padding-left: calc(var(--s) * 0.066);
   user-select: none;
 }
 
-/* The mark with its name. The name is centred on the front square, not on the
-   whole stack, so it sits 0.0535 S below the stack's middle. */
+/* The mark with its name. The "a" in the square is the same size as the "a" in
+   the name and both sit on one baseline: the two share a type size and a line
+   height, and the name's box is the front square's height, level with it. */
 .lockup {
-  --s: 40px;
+  --s: 30px;
   display: inline-flex;
-  align-items: center;
+  align-items: flex-end;
   gap: calc(var(--s) * 0.26);
   text-decoration: none;
   color: inherit;
 }
 .wordmark {
+  height: var(--s);
   font-weight: 800;
-  font-size: calc(var(--s) * 0.48);
-  line-height: 1;
+  font-size: calc(var(--s) * 0.7333);
+  line-height: 1.21;
   letter-spacing: -0.025em;
   white-space: nowrap;
-  transform: translateY(calc(var(--s) * 0.0535));
 }
-
-/* On black the mark never sits on the ground itself: it keeps a charcoal tile,
-   with the clear space of S / 3 inside it. */
-.lockup .mark { --s: inherit; }   /* the lockup sets the size, the mark follows */
-.lockup--dark { color: #FFFFFF; gap: calc(var(--s) * 0.3); }
-.lockup--dark .tile {
-  display: block;
-  flex: none;
-  padding: calc(var(--s) / 3);
-  border-radius: calc(var(--s) * 0.36);
-  background: var(--charcoal);
-}
-.lockup--dark .wordmark { transform: none; }
 
 /* ── The top bar ───────────────────────────────────────────────────────────── */
 .button {
@@ -139,14 +132,13 @@ a { color: inherit; }
 .button--light { background: var(--paper); color: var(--ink); }
 .button--light:hover { background: #E4E4E7; }
 
-/* The top bar on black: the mark on its charcoal tile, the name, one button. Its
-   height is the tile's: the mark (1.107 S) and the clear space around it. */
+/* The top bar on black: the mark, the name, one button. */
 .top {
   padding: var(--edge) var(--gutter) var(--bar-gap);
   background: var(--black);
   color: #FFFFFF;
 }
-.top-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.top-in { min-height: var(--bar); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .top .lockup { --s: var(--mark); }
 .top .button {
   padding: clamp(10px, 1vw, 14px) clamp(13px, 1.7vw, 24px);
@@ -154,16 +146,24 @@ a { color: inherit; }
   font-size: clamp(15px, 1.25vw, 18px);
 }
 .top :focus-visible { outline-color: #FFFFFF; }
+@media (min-width: 700px) {
+  /* Room for the larger mark, which takes the third layer. */
+  :root { --mark: clamp(40px, 3vw, 44px); }
+  .top .mark { --right: 0.127; --up: 0.107; }
+  .top .mark i:nth-child(1) { display: block; }
+}
 @media (max-width: 359.98px) {
   /* The narrowest phones: a smaller mark, so the name still fits beside the button. */
-  :root { --mark: 30px; }
+  :root { --mark: 26px; }
   .top .button { padding: 9px 11px; font-size: 14px; }
 }
-@media (max-width: 299.98px) {
-  /* No room for the name beside the button: the mark alone, and the link keeps
-     its label. */
+@media (max-width: 319.98px) {
+  /* No room for the name beside the button, at the 160 px the lockup needs: the
+     mark alone, and the link keeps its label. */
   .top .wordmark { display: none; }
-  /* Nor for an answer beside its question: the answer goes under it. */
+}
+@media (max-width: 299.98px) {
+  /* No room for an answer beside its question: the answer goes under it. */
   .page-sign .answer { display: block; }
   .page-sign .answer dd { text-align: left; }
 }
@@ -321,7 +321,6 @@ a { color: inherit; }
   margin: 0 auto;
   padding: 40px var(--gutter);
 }
-.foot .lockup { --s: 36px; }
 .foot nav { display: flex; flex-wrap: wrap; gap: 8px 28px; }
 .foot nav a {
   padding: 8px 0;      /* a target a finger can hit */

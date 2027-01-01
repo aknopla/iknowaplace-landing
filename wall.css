@@ -32,7 +32,6 @@
      the wall's width: 0.41 of it wide, 0.54 as tall as wide, 560 px at most)
      with 320 px under it for a sign that opens. picker: MIN_WALL_HEIGHT,
      MIN_UNDER_MAIN, MAIN_MOST. */
-  --bar: calc(var(--mark) * 1.107 + var(--mark) * 2 / 3);
   --least: max(480px, calc(min((100vw - 2 * var(--gutter) - 2 * var(--gap)) * 0.2214, 560px) + var(--gap) + 320px));
   position: relative;
   display: flex;
