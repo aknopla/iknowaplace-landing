@@ -228,23 +228,30 @@ test('S6: the edge is a black rim with a shadow under it, and no light line abov
   }
 });
 
-for (const size of [PHONE, { width: 390, height: 664 }, { width: 320, height: 568 }, { width: 360, height: 740 }]) {
-  for (const deviceScaleFactor of [1, 2, 3]) {
-    test(`S3: at ${name(size)}, ${deviceScaleFactor} px to the px, no sign shows along the foot of the window`, async ({ browser, baseURL }) => {
-      const context = await browser.newContext({ viewport: size, deviceScaleFactor, baseURL });
-      const page = await context.newPage();
-      await openWall(page, size);
-      for (const scrolled of [0, 117, 250]) {
-        await scrollTo(page, scrolled);
-        // The right margin of the last row: no title is there, only white.
-        const row = await line(page, { y: -1 }, 'device');
-        expect(Math.min(...row.slice(-18 * deviceScaleFactor)), `scrolled to ${scrolled}`).toBeGreaterThan(250);
-        // And the left margin, and between the title's letters.
-        expect(Math.min(...row.slice(0, 18 * deviceScaleFactor)), `scrolled to ${scrolled}`).toBeGreaterThan(250);
-      }
-      await context.close();
-    });
-  }
+// How many of the screen's px a CSS px is. Many Android phones have a ratio that
+// is not whole; those are tried at sizes that come to a whole number of px, as a
+// real screen's do.
+const DENSITIES = [
+  ...[PHONE, { width: 390, height: 664 }, { width: 320, height: 568 }, { width: 360, height: 740 }]
+    .flatMap((size) => [1, 2, 3].map((ratio) => ({ size, ratio }))),
+  { size: { width: 360, height: 744 }, ratio: 2.625 },
+  { size: { width: 416, height: 840 }, ratio: 2.625 },
+  { size: { width: 280, height: 654 }, ratio: 1.5 },
+];
+for (const { size, ratio } of DENSITIES) {
+  test(`S3: at ${name(size)} and a pixel ratio of ${ratio}, no sign shows along the foot of the window`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ viewport: size, deviceScaleFactor: ratio, baseURL });
+    const page = await context.newPage();
+    await openWall(page, size);
+    const margin = Math.floor(18 * ratio);
+    for (const scrolled of [0, 117, 183, 250]) {
+      await scrollTo(page, scrolled);
+      // The last row, in the two margins: no title is there, only white.
+      const row = await line(page, { y: -1 }, 'device');
+      expect(Math.min(...row.slice(0, margin), ...row.slice(-margin)), `scrolled to ${scrolled}`).toBeGreaterThan(250);
+    }
+    await context.close();
+  });
 }
 
 test('S3: the title is in its place before Inter arrives, in a font that sets it in two lines', async ({ page }) => {

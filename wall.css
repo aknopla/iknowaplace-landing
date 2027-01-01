@@ -380,14 +380,16 @@
     content: "";
     display: block;
     position: sticky;
-    /* A px past the foot: --peek is not a whole number of px, and the signs
-       would show in what is left of the last one. */
-    bottom: -1px;
+    /* 8 px past the foot: --peek is not a whole number of px, and on a screen
+       whose px are not whole either (many Android phones) the signs would show
+       in what is left of the last row. */
+    bottom: -8px;
     z-index: 1;
-    height: calc(var(--peek) + 1px);
-    margin: calc(-1 * var(--slant)) 0 -1px;
+    height: calc(var(--peek) + 8px);
+    margin: calc(-1 * var(--slant)) 0 -8px;
     background: var(--paper);
-    clip-path: polygon(0 var(--slant), 100% 0, 100% 100%, 0 100%);
+    /* The same line, drawn a tenth past both sides, for the same reason. */
+    clip-path: polygon(-10% calc(var(--slant) * 1.1), 110% calc(var(--slant) * -0.1), 110% 100%, -10% 100%);
   }
   .more-in > * { margin: 22px var(--gutter) 0; }
   .more-in > .more-cta { margin-bottom: 44px; }
