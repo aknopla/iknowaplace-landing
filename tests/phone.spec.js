@@ -2,7 +2,7 @@
 // on the second, and the two dots. S1 to S8 of AP-599.
 'use strict';
 const { test, expect } = require('@playwright/test');
-const { NARROW, PHONES, TABLET, name } = require('./support/sizes.js');
+const { NARROW, PHONES, STACK_WIDE, TABLET, name } = require('./support/sizes.js');
 const { openWall, sideways } = require('./support/browser.js');
 
 const PHONE = NARROW[0];
@@ -45,6 +45,27 @@ function look() {
     height: innerHeight,
     width: innerWidth,
   };
+}
+
+// A screenshot's px, each as its brightness from 0 to 255: one column of them
+// (x) or one row (y, negative from the foot). Decoded in the page, which can
+// read a PNG. `scale` is 'css' for one px a CSS px, or 'device'.
+async function line(page, { x, y }, scale = 'css') {
+  const shot = (await page.screenshot({ scale })).toString('base64');
+  return page.evaluate(async ([data, atX, atY]) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    const px = (atX === null
+      ? context.getImageData(0, canvas.height + atY, canvas.width, 1)
+      : context.getImageData(atX, 0, 1, canvas.height)).data;
+    return Array.from({ length: px.length / 4 }, (_, i) => Math.round((px[4 * i] + px[4 * i + 1] + px[4 * i + 2]) / 3));
+  }, [shot, x ?? null, y ?? null]);
 }
 
 // The scroll at which the edge comes free of the foot of the window: where it
@@ -194,21 +215,8 @@ test('S6: the edge is a black rim with a shadow under it, and no light line abov
   for (const scrolled of [0, 200, (await liftsAt(page)) + 30]) {
     await scrollTo(page, scrolled);
     const at = await page.evaluate(look);
-    const shot = (await page.screenshot({ scale: 'css' })).toString('base64');
-    // The brightness of one column of px, read in the page, which can decode a PNG.
-    // x is in the left margin, where the sheet is black and no title covers the white.
-    const column = await page.evaluate(async (data) => {
-      const image = new Image();
-      image.src = `data:image/png;base64,${data}`;
-      await image.decode();
-      const canvas = document.createElement('canvas');
-      canvas.width = image.naturalWidth;
-      canvas.height = image.naturalHeight;
-      const context = canvas.getContext('2d');
-      context.drawImage(image, 0, 0);
-      const px = context.getImageData(8, 0, 1, canvas.height).data;
-      return Array.from({ length: canvas.height }, (_, y) => Math.round((px[4 * y] + px[4 * y + 1] + px[4 * y + 2]) / 3));
-    }, shot);
+    // In the left margin, where the sheet is black and no title covers the white.
+    const column = await line(page, { x: 8 });
     const edge = Math.round(at.left);
     // Black from above the edge through the rim.
     expect(Math.max(...column.slice(edge - 30, edge + 8)), `scrolled to ${scrolled}`).toBeLessThanOrEqual(2);
@@ -218,6 +226,50 @@ test('S6: the edge is a black rim with a shadow under it, and no light line abov
     for (let i = 1; i < below.length; i += 1) expect(below[i]).toBeGreaterThanOrEqual(below[i - 1] - 1);
     expect(below[below.length - 1]).toBeGreaterThan(below[0] + 20);
   }
+});
+
+for (const size of [PHONE, { width: 390, height: 664 }, { width: 320, height: 568 }, { width: 360, height: 740 }]) {
+  for (const deviceScaleFactor of [1, 2, 3]) {
+    test(`S3: at ${name(size)}, ${deviceScaleFactor} px to the px, no sign shows along the foot of the window`, async ({ browser, baseURL }) => {
+      const context = await browser.newContext({ viewport: size, deviceScaleFactor, baseURL });
+      const page = await context.newPage();
+      await openWall(page, size);
+      for (const scrolled of [0, 117, 250]) {
+        await scrollTo(page, scrolled);
+        // The right margin of the last row: no title is there, only white.
+        const row = await line(page, { y: -1 }, 'device');
+        expect(Math.min(...row.slice(-18 * deviceScaleFactor)), `scrolled to ${scrolled}`).toBeGreaterThan(250);
+        // And the left margin, and between the title's letters.
+        expect(Math.min(...row.slice(0, 18 * deviceScaleFactor)), `scrolled to ${scrolled}`).toBeGreaterThan(250);
+      }
+      await context.close();
+    });
+  }
+}
+
+test('S3: the title is in its place before Inter arrives, in a font that sets it in two lines', async ({ page }) => {
+  await openWall(page, PHONE);
+  const withInter = await page.evaluate(look);
+  await page.route('**/*.woff2', (route) => route.abort());
+  await page.goto('about:blank');
+  await openWall(page, PHONE);
+  const without = await page.evaluate(look);
+  expect(without.lines).toBeLessThanOrEqual(3);
+  expect(Math.abs(without.title - withInter.title)).toBeLessThanOrEqual(1);
+  // Set in two lines on purpose, whatever font this machine falls back to.
+  await page.evaluate(() => { document.querySelector('.more h2').textContent = 'Each question, a map.'; });
+  const short = await page.evaluate(look);
+  expect(short.lines).toBe(2);
+  expect(Math.abs(short.title - withInter.title)).toBeLessThanOrEqual(1);
+});
+
+test('on paper nothing is stuck: no bar that stays, no sheet, no dots', async ({ page }) => {
+  await openWall(page, STACK_WIDE);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.top')).toHaveCSS('position', 'static');
+  await expect(page.locator('.more h2')).toHaveCSS('position', 'static');
+  await expect(page.locator('.dots')).toBeHidden();
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.first'), '::after').content)).toBe('none');
 });
 
 // ── The dots ──────────────────────────────────────────────────────────────────

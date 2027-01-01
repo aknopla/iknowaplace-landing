@@ -109,7 +109,7 @@ a { color: inherit; }
 @media (min-width: 700px) {
   :root { --mark: clamp(40px, 3vw, 44px); }
 }
-@media (max-width: 699.98px) {
+@media screen and (max-width: 699.98px) {
   /* On a phone the bar stays: the logo and the button are in view wherever the
      page is scrolled to. It gives up 8 px of the space above it on the way. */
   .top { position: sticky; top: -8px; z-index: 4; }

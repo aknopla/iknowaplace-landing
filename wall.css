@@ -339,9 +339,10 @@
    (.more::before) and the title. A sticky box cannot leave the box that holds
    it, so the second section's boxes give up theirs and <main> holds all three.
 
-   Not in a window under 500 px tall, a phone held sideways: there is no room. */
+   Not in a window under 500 px tall, a phone held sideways: there is no room.
+   And not on paper, which has no foot to stick to. */
 .dots { display: none; }
-@media (max-width: 699.98px) and (min-height: 500px) {
+@media screen and (max-width: 699.98px) and (min-height: 500px) {
   :root {
     --slant: 7vw;                        /* the edge's rise, left to right: 4 degrees */
     --rim: 10px;                         /* the black between the signs and the white */
@@ -379,10 +380,12 @@
     content: "";
     display: block;
     position: sticky;
-    bottom: 0;
+    /* A px past the foot: --peek is not a whole number of px, and the signs
+       would show in what is left of the last one. */
+    bottom: -1px;
     z-index: 1;
-    height: var(--peek);
-    margin-top: calc(-1 * var(--slant));
+    height: calc(var(--peek) + 1px);
+    margin: calc(-1 * var(--slant)) 0 -1px;
     background: var(--paper);
     clip-path: polygon(0 var(--slant), 100% 0, 100% 100%, 0 100%);
   }
@@ -390,7 +393,10 @@
   .more-in > .more-cta { margin-bottom: 44px; }
   .more-in > h2 {
     position: sticky;
-    bottom: calc(3px - 2 * var(--line));   /* its second and third lines wait below the window */
+    /* Its second and third lines wait below the window. It is three lines tall
+       even when it has two, as in the font shown until Inter arrives. */
+    bottom: calc(3px - 2 * var(--line));
+    min-height: calc(3 * var(--line));
     z-index: 2;
     max-width: 342px;
     margin: calc(var(--air) - var(--first-line)) 0 0 var(--gutter);

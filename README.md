@@ -89,11 +89,11 @@ Under 700 px, two things keep the way on in view.
   stick to the foot of the window. Its lengths are named at the top of that part.
 - **Two dots in the right margin** say that there are two sections, and the lit one is in view
   (`renderDots` in `wall.js`). Without scripts there are none.
-- **The sheet and the dots need a window 500 px tall.** A phone held sideways has neither, and
-  the second section follows the wall as it does on a wide window.
-- **The title must stay three lines long there,** because the sheet shows one and keeps two
-  below the window. After changing its words, run the checks: `tests/phone.spec.js` counts the
-  lines at every phone size.
+- **The sheet and the dots need a window 500 px tall.** A phone held sideways has neither, nor
+  has a printed page, and the second section follows the wall as it does on a wide window.
+- **The title may be three lines long there and no more,** because the sheet shows one and keeps
+  room for two below the window. After changing its words, run the checks: `tests/phone.spec.js`
+  counts the lines at every phone size.
 
 ## Text pages
 
