@@ -210,6 +210,9 @@ canonical link, to `/terms-of-service`.
   release that changes a page together with its `.css` or `.js` can show the new page with
   the old files until they expire. When a release does that, add a version to the files'
   addresses in the same change (`wall.css?v=2`).
+- **The favicon is hard to see on some dark tabs.** It has no background, and it turns white
+  only where the browser says it is dark. It stays black in a browser that takes the PNGs, and
+  on a dark theme or a dark private window while the system is light.
 - **Cloudflare can rewrite an email address in a page** and add a script that puts it back.
   The addresses here are wrapped in `<!--email_off-->` so that it leaves them alone and the
   text pages stay without a script. Wrap any address added to a page the same way.
