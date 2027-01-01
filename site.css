@@ -57,15 +57,17 @@ a { color: inherit; }
 /* ── The mark ────────────────────────────────────────────────────────────────
    "a." on a rounded square with bright squares behind it, stepping up and to the
    right. Every length is a multiple of --s, the side of the front square, as the
-   logo kit gives them. The stack loses layers as it gets smaller: two at 24 to
-   40 px, three at 40 to 64 px (the top bar at 700 px and wider). The kit adds
-   the green one only at 64 px, a size this site does not use.
+   logo kit gives them. Two forms, and red and green are in both:
+   - the full stack, in the top bar: green, orange and red behind the front
+     square, at every size, phones included;
+   - the kit's compact one, in the footer: green and red, the green where the
+     orange would be.
    Every mark here stands on black, so it is the kit's inverse: the front square
    is white and the "a." black. On a light ground it would be the other way
    round. It needs no tile behind it. */
 .mark {
-  --right: 0.067;   /* how far the stack reaches past the front square, in S */
-  --up: 0.06;
+  --right: 0.127;   /* how far the back layer, the green, steps from the front square, in S */
+  --up: 0.107;
   position: relative;
   display: block;
   flex: none;
@@ -80,9 +82,10 @@ a { color: inherit; }
   height: var(--s);
   border-radius: calc(var(--s) / 6);
 }
-.mark i:nth-child(1) { display: none; left: calc(var(--s) * 0.127); bottom: calc(var(--s) * 0.107); background: #FF8000; }
-.mark i:nth-child(2) { left: calc(var(--s) * 0.067); bottom: calc(var(--s) * 0.06); background: #FF0000; }
-.mark i:nth-child(3) {
+.mark i:nth-child(1) { left: calc(var(--s) * var(--right)); bottom: calc(var(--s) * var(--up)); background: #00FF0D; }
+.mark i:nth-child(2) { display: none; left: calc(var(--s) * 0.127); bottom: calc(var(--s) * 0.107); background: #FF8000; }
+.mark i:nth-child(3) { left: calc(var(--s) * 0.067); bottom: calc(var(--s) * 0.06); background: #FF0000; }
+.mark i:nth-child(4) {
   background: #FFFFFF;
   color: #000000;
   font-style: normal;
@@ -143,6 +146,8 @@ a { color: inherit; }
 }
 .top-in { min-height: var(--bar); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .top .lockup { --s: var(--mark); }
+.top .mark { --right: 0.18; --up: 0.147; }
+.top .mark i:nth-child(2) { display: block; }
 .top .button {
   padding: clamp(10px, 1vw, 14px) clamp(13px, 1.7vw, 24px);
   border-radius: 10px;
@@ -150,10 +155,7 @@ a { color: inherit; }
 }
 .top :focus-visible { outline-color: #FFFFFF; }
 @media (min-width: 700px) {
-  /* Room for the larger mark, which takes the third layer. */
   :root { --mark: clamp(40px, 3vw, 44px); }
-  .top .mark { --right: 0.127; --up: 0.107; }
-  .top .mark i:nth-child(1) { display: block; }
 }
 @media (max-width: 359.98px) {
   /* The narrowest phones: a smaller mark, so the name still fits beside the button. */
