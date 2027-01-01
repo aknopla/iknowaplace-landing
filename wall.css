@@ -328,9 +328,10 @@
 
 /* ── On a phone, the first section is a sheet lying on the second ──────────────
    So that a visitor knows from the first screen that there is a second section:
-   the wall is a black sheet whose lower edge is cut at 4 degrees, and the first
-   line of the second section's title shows under it at the foot of the window.
-   The signs leave behind the sheet's black rim. After the last one the edge
+   the wall is a black sheet whose lower edge is cut at 4 degrees, and the top of
+   the second section's title shows under it at the foot of the window. What
+   shows is in the sheet's shade, so that its white does not draw the eye from
+   the white main box. The signs leave behind the sheet's black rim. After the last one the edge
    lifts; the title waits for --air px more, which opens the space above it, and
    then both move with the page.
 
@@ -346,12 +347,13 @@
   :root {
     --slant: 7vw;                        /* the edge's rise, left to right: 4 degrees */
     --rim: 10px;                         /* the black between the signs and the white */
-    --tight: 14px;                       /* from the edge to the title while it waits */
+    --shade: 120px;                      /* how far the sheet's shadow falls on the white */
+    --tight: 8px;                        /* from the edge to the title while it waits */
     --air: 60px;                         /* what the lifting sheet adds to that */
     --title: min(44px, 13.5vw);          /* at this size the title is three lines */
     --line: calc(var(--title) * 0.96);
-    --first-line: calc(var(--line) + 3px);   /* the 3 px are the tail of the q */
-    --peek: calc(var(--slant) + var(--rim) + var(--tight) + var(--first-line));
+    --show: calc(var(--line) * 0.62);    /* what shows of the title while it waits */
+    --peek: calc(var(--slant) + var(--rim) + var(--tight) + var(--show));
   }
 
   .first { padding-bottom: max(0px, calc(var(--slant) / 2 - var(--rim))); }
@@ -359,16 +361,25 @@
     content: "";
     display: block;
     position: sticky;
-    bottom: calc(var(--peek) - var(--slant) / 2 - var(--rim));
+    /* The rim, and under it the shade, which hangs out over the second section. */
+    --edge: calc(var(--rim) + 2px);      /* 2 px over the white's own edge, so none of it shows above */
+    bottom: calc(var(--peek) - var(--slant) / 2 - var(--rim) - var(--shade));
     z-index: 3;
-    height: calc(var(--rim) + 2px);      /* 2 px over the white's own edge, so none of it shows above */
-    margin: calc(20px + var(--slant) / 2) calc(-1 * var(--gutter)) 0;
-    background: var(--black);
-    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.42), 0 12px 24px rgba(0, 0, 0, 0.34);
+    height: calc(var(--edge) + var(--shade));
+    margin: calc(20px + var(--slant) / 2) calc(-1 * var(--gutter)) calc(-1 * var(--shade));
+    background: linear-gradient(
+      var(--black) var(--edge),
+      rgba(0, 0, 0, 0.82) var(--edge),
+      rgba(0, 0, 0, 0.62) calc(var(--edge) + var(--shade) * 0.15),
+      rgba(0, 0, 0, 0.44) calc(var(--edge) + var(--shade) * 0.3),
+      rgba(0, 0, 0, 0.28) calc(var(--edge) + var(--shade) * 0.45),
+      rgba(0, 0, 0, 0.15) calc(var(--edge) + var(--shade) * 0.6),
+      rgba(0, 0, 0, 0.06) calc(var(--edge) + var(--shade) * 0.78),
+      rgba(0, 0, 0, 0));
     transform: skewY(-4deg);
     pointer-events: none;
   }
-  /* Wider than the window, so that the shadow does not fade at its sides. Only
+  /* Wider than the window, so that its sides never show. Only
      where what hangs out can be cut off without making a box that scrolls. */
   @supports (overflow-x: clip) {
     main { overflow-x: clip; }
@@ -395,13 +406,13 @@
   .more-in > .more-cta { margin-bottom: 44px; }
   .more-in > h2 {
     position: sticky;
-    /* Its second and third lines wait below the window. It is three lines tall
-       even when it has two, as in the font shown until Inter arrives. */
-    bottom: calc(3px - 2 * var(--line));
+    /* All but --show of it waits below the window. It is three lines tall even
+       when it has two, as in the font shown until Inter arrives. */
+    bottom: calc(var(--show) - 3 * var(--line));
     min-height: calc(3 * var(--line));
     z-index: 2;
     max-width: 342px;
-    margin: calc(var(--air) - var(--first-line)) 0 0 var(--gutter);
+    margin: calc(var(--air) - var(--show)) 0 0 var(--gutter);
     font-size: var(--title);
   }
 

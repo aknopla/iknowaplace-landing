@@ -82,17 +82,19 @@ Under 700 px, two things keep the way on in view.
   is 8 px shorter, and a link to a section stops with its heading below it
   (`scroll-padding-top`).
 - **The first section lies on the second like a sheet of black paper** (`wall.css`, the last
-  part). Its lower edge is cut at 4 degrees and rests at the foot of the window, with the first
-  line of the second section's title under it, so a visitor sees from the first screen that
-  there is more. The signs leave behind the edge. After the last one the edge lifts, and the
-  title waits 60 px longer, which opens the space above it. It is CSS alone: three boxes that
-  stick to the foot of the window. Its lengths are named at the top of that part.
+  part). Its lower edge is cut at 4 degrees and rests at the foot of the window, with the top of
+  the second section's title under it, so a visitor sees from the first screen that there is
+  more. What shows lies in the sheet's shadow, so its white does not compete with the white main
+  box; the shadow leaves with the sheet. The signs leave behind the edge. After the last one the
+  edge lifts, and the title waits 60 px longer, which opens the space above it. It is CSS alone:
+  three boxes that stick to the foot of the window. Its lengths are named at the top of that
+  part: `--show` is how much of the title peeks, `--shade` how far the shadow falls.
 - **Two dots in the right margin** say that there are two sections, and the lit one is in view
   (`renderDots` in `wall.js`). Without scripts there are none.
 - **The sheet and the dots need a window 500 px tall.** A phone held sideways has neither, nor
   has a printed page, and the second section follows the wall as it does on a wide window.
-- **The title may be three lines long there and no more,** because the sheet shows one and keeps
-  room for two below the window. After changing its words, run the checks: `tests/phone.spec.js`
+- **The title may be three lines long there and no more,** because the sheet shows the top of
+  the first and keeps room for the rest below the window. After changing its words, run the checks: `tests/phone.spec.js`
   counts the lines at every phone size.
 
 ## Text pages
