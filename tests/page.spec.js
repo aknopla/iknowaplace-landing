@@ -89,55 +89,34 @@ for (const size of ALL) {
     for (const [text, href] of [['Privacy', 'privacy'], ['Terms', 'terms-of-service'], ['Contact', 'contact']]) {
       await expect(foot.getByRole('link', { name: text })).toHaveAttribute('href', href);
     }
-    // The top bar: the mark, the name, one button.
+    // The top bar: the logo, one button.
     const top = page.locator('header.top');
-    await expect(top.locator('.mark')).toBeVisible();
-    await expect(top.locator('.wordmark')).toBeVisible();
+    await expect(top.locator('.logo')).toBeVisible();
     await expect(top.locator('a.button')).toHaveCount(1);
   });
 }
 
-// The logo kit's rules for the lockup on black, at every tested window size.
+// The logo at every tested window size: the right drawing, loaded, whole, and
+// no smaller than the logo kit allows. What is in the drawings is logo.test.js's.
 for (const size of ALL) {
-  test(`the lockup follows the logo kit at ${name(size)}`, async ({ page }) => {
+  test(`the logo is the kit's at ${name(size)}`, async ({ page }) => {
     await openWall(page, size);
-    const lockups = await page.evaluate(() => [...document.querySelectorAll('.lockup')].map((lockup) => {
-      // Where a line of text stands: the bottom of an empty inline box in it.
-      const baseline = (el) => {
-        const probe = document.createElement('span');
-        probe.style.cssText = 'display:inline-block;width:0;height:0';
-        el.append(probe);
-        const y = probe.getBoundingClientRect().bottom;
-        probe.remove();
-        return y;
-      };
-      const layers = [...lockup.querySelectorAll('.mark i')].filter((i) => i.getClientRects().length);
-      const front = layers[layers.length - 1];
-      const word = lockup.querySelector('.wordmark');
+    const logos = await page.evaluate(() => Promise.all([...document.querySelectorAll('.lockup .logo')].map(async (logo) => {
+      const url = getComputedStyle(logo).backgroundImage.match(/url\("(.*)"\)/)[1];
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const box = logo.getBoundingClientRect();
       return {
-        side: front.getBoundingClientRect().width,
-        width: lockup.getBoundingClientRect().width,
-        gap: word.getBoundingClientRect().left - lockup.querySelector('.mark').getBoundingClientRect().right,
-        layers: layers.map((i) => getComputedStyle(i).backgroundColor),
-        fill: getComputedStyle(front).backgroundColor,
-        ink: getComputedStyle(front).color,
-        type: [parseFloat(getComputedStyle(front).fontSize), parseFloat(getComputedStyle(word).fontSize)],
-        baselines: [baseline(front), baseline(word)],
+        file: url.split('/').pop(),
+        width: box.width,
+        stretch: (box.width / box.height) / (image.naturalWidth / image.naturalHeight),
       };
-    }));
-    expect(lockups).toHaveLength(2);
-    // Back to front. The top bar has all four; the footer has red and green.
-    const [green, orange, red, white] = ['rgb(0, 255, 13)', 'rgb(255, 128, 0)', 'rgb(255, 0, 0)', 'rgb(255, 255, 255)'];
-    expect(lockups.map((l) => l.layers)).toEqual([[green, orange, red, white], [green, red, white]]);
-    for (const l of lockups) {
-      expect(l.fill).toBe('rgb(255, 255, 255)');
-      expect(l.ink).toBe('rgb(0, 0, 0)');
-      // The "a" in the square and the "a" in the name: one size, one baseline.
-      expect(l.type[0]).toBeCloseTo(l.type[1], 2);
-      expect(l.side / l.type[1]).toBeCloseTo(1.36, 1);
-      expect(Math.abs(l.baselines[0] - l.baselines[1])).toBeLessThan(0.5);
-      expect(Math.abs(l.gap - 0.26 * l.side)).toBeLessThan(0.5);
-      expect(Math.round(l.width)).toBeGreaterThanOrEqual(160);
+    })));
+    expect(logos.map((l) => l.file)).toEqual(['logo.svg', 'logo-compact.svg']);
+    for (const l of logos) {
+      expect(l.width).toBeGreaterThanOrEqual(160);
+      expect(Math.abs(l.stretch - 1)).toBeLessThan(0.02);   // an image's own size is in whole pixels
     }
   });
 }

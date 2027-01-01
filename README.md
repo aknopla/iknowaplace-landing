@@ -16,9 +16,9 @@ and a little JavaScript, with no build step: what is in this repo is what a visi
 | `terms.html` | `/terms`, the legacy address of the terms. It leads to `/terms-of-service`, and its `rel="canonical"` names that address, so a search engine folds the old one into the new. Where a browser does not follow the refresh it is a page of its own, with one sign and a link |
 | `contact.html` | Contact: the address to write to, on the sign and under it |
 | `404.html` | Shown for any address with no page. It is served at any depth, so its script names the site's root and writes the page's links itself; it also leads the legacy site's four addresses, which ended in a slash (`/privacy/`), to their pages. See "Known gaps" |
-| `site.css` | Styles shared by every page: the fonts, the mark, the top bar on black, the parts of an opened sign, the text pages, the footer |
+| `site.css` | Styles shared by every page: the fonts, the logo, the top bar on black, the parts of an opened sign, the text pages, the footer |
 | `fonts/` | Inter Medium and Extra Bold, cut down to Latin (22 KB each), with their licence. See "Fonts" |
-| `icons/` | The favicons, the larger app-style icons, copied from `frontend/web/` of the app's repo, and `og.png`, the 1200 × 630 link-preview image, exported from the logo kit in the design file. See "The logo" |
+| `icons/` | The logo (`logo.svg`, `logo-compact.svg`), the favicons, the larger app-style icons, copied from `frontend/web/` of the app's repo, and `og.png`, the 1200 × 630 link-preview image, exported from the logo kit in the design file. See "The logo" |
 | `robots.txt`, `sitemap.xml` | For search engines: every page may be crawled, and the list of pages. Add a line to `sitemap.xml` and to `PAGES` in `tests/support/site.js` when a page is added |
 | `llms.txt` | The site described for a language model, with its pages. A worker on the domain serves it to a request for `/` that asks for Markdown |
 | `google1edec72870d84649.html` | The file Google reads to verify the domain. Never edit or remove it |
@@ -148,12 +148,13 @@ uvx --from fonttools --with brotli pyftsubset Inter-ExtraBold.ttf --flavor=woff2
 
 It is drawn from the logo kit in the design file (_Logo — Variations & Media Kit_).
 
-- **The lockup** (the mark with the name) is type and CSS in `site.css`. The "a." in the square
-  and the name are one type size on one baseline. Every bar it stands on is black, so it is
-  the kit's inverse: a white front square with a black "a.". The red and
-  the green layer are always there: the top bar has the full stack, orange included, on phones
-  too, and the footer the kit's compact one, without the orange (_Layers in a lockup_ in the
-  kit). Under 160 px wide the name is dropped.
+- **The lockup** (the mark with the name) is two SVG files, both the kit's inverse, for black:
+  a white front square with a black "a.". `icons/logo.svg`, in the top bar, has all four
+  layers, on phones too. `icons/logo-compact.svg`, in the footer, has red and green and no
+  orange. Their letters are shapes, so they need no font. `site.css` places and sizes them;
+  under 160 px wide the top bar shows the mark alone. When the logo changes, export the
+  lockups from the kit again, keep only the squares and the two letter shapes, and run the
+  checks: `tests/logo.test.js` holds the files to the kit's numbers.
 - **The favicon** is the "a." alone. `icons/favicon.svg` is black on a white tile, and white
   with no background where the browser is dark. The 16 and 32 px PNGs are its light version,
   for a browser that takes no SVG icon. After changing the SVG, draw them again:

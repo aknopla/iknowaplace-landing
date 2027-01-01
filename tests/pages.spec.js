@@ -63,7 +63,7 @@ for (const { address, name, question, fill, list } of TEXT_PAGES) {
       expect(Math.abs(widths.sign - widths.band)).toBeLessThanOrEqual(0.5);
       expect(widths.bandColour).toBe('rgb(0, 0, 0)');
       const top = page.locator('header.top');
-      await expect(top.locator('.wordmark')).toBeVisible();
+      await expect(top.locator('.logo')).toBeVisible();
       await expect(top.getByRole('link', { name: 'Get the app' })).toHaveAttribute('href', data.APP_URL);
       await expect(page.getByRole('contentinfo')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
     });
@@ -312,7 +312,7 @@ test('/terms, where a browser does not follow the refresh, is a whole page that 
   // Shown without its refresh, as a browser that blocks it would.
   await page.route('**/terms', (route) => route.fulfill({ contentType: 'text/html', body: html.replace(/<meta http-equiv="refresh"[^>]*>/, '') }));
   await page.goto('terms');
-  await expect(page.locator('header.top .wordmark')).toBeVisible();
+  await expect(page.locator('header.top .logo')).toBeVisible();
   await expect(page.locator('.page-sign')).toHaveCSS('background-color', 'rgb(224, 169, 18)');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Terms & Conditions');
   await page.getByRole('link', { name: 'Read the terms' }).click();
