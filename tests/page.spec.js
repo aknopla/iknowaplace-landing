@@ -118,7 +118,7 @@ for (const size of ALL) {
         side: front.getBoundingClientRect().width,
         width: lockup.getBoundingClientRect().width,
         gap: word.getBoundingClientRect().left - lockup.querySelector('.mark').getBoundingClientRect().right,
-        layers: layers.length,
+        layers: layers.map((i) => getComputedStyle(i).backgroundColor),
         fill: getComputedStyle(front).backgroundColor,
         ink: getComputedStyle(front).color,
         type: [parseFloat(getComputedStyle(front).fontSize), parseFloat(getComputedStyle(word).fontSize)],
@@ -126,6 +126,9 @@ for (const size of ALL) {
       };
     }));
     expect(lockups).toHaveLength(2);
+    // Back to front. The top bar has all four; the footer has red and green.
+    const [green, orange, red, white] = ['rgb(0, 255, 13)', 'rgb(255, 128, 0)', 'rgb(255, 0, 0)', 'rgb(255, 255, 255)'];
+    expect(lockups.map((l) => l.layers)).toEqual([[green, orange, red, white], [green, red, white]]);
     for (const l of lockups) {
       expect(l.fill).toBe('rgb(255, 255, 255)');
       expect(l.ink).toBe('rgb(0, 0, 0)');
@@ -134,7 +137,6 @@ for (const size of ALL) {
       expect(l.side / l.type[1]).toBeCloseTo(1.36, 1);
       expect(Math.abs(l.baselines[0] - l.baselines[1])).toBeLessThan(0.5);
       expect(Math.abs(l.gap - 0.26 * l.side)).toBeLessThan(0.5);
-      expect(l.layers).toBe(l.side < 40 ? 2 : 3);
       expect(Math.round(l.width)).toBeGreaterThanOrEqual(160);
     }
   });

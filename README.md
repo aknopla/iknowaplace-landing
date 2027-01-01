@@ -150,8 +150,10 @@ It is drawn from the logo kit in the design file (_Logo — Variations & Media K
 
 - **The lockup** (the mark with the name) is type and CSS in `site.css`. The "a." in the square
   and the name are one type size on one baseline. Every bar it stands on is black, so it is
-  the kit's inverse: a white front square with a black "a.". The mark has two layers below
-  40 px and three from 40 px. Under 160 px wide the name is dropped.
+  the kit's inverse: a white front square with a black "a.". The red and
+  the green layer are always there: the top bar has the full stack, orange included, on phones
+  too, and the footer the kit's compact one, without the orange (_Layers in a lockup_ in the
+  kit). Under 160 px wide the name is dropped.
 - **The favicon** is the "a." alone. `icons/favicon.svg` is black on a white tile, and white
   with no background where the browser is dark. The 16 and 32 px PNGs are its light version,
   for a browser that takes no SVG icon. After changing the SVG, draw them again:
