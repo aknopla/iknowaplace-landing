@@ -271,10 +271,7 @@ const DENSITIES = [
   { size: { width: 280, height: 654 }, ratio: 1.5 },
 ];
 for (const { size, ratio } of DENSITIES) {
-  test(`S3: at ${name(size)} and a pixel ratio of ${ratio}, no sign shows along the foot of the window`, async ({ browser, browserName, baseURL }) => {
-    // WebKit mixes the page's own black into the last row at such a ratio, signs or
-    // no signs. No iPhone has one: they are Android's, whose browsers are Chromium.
-    test.skip(browserName === 'webkit' && !Number.isInteger(ratio), 'no WebKit phone has this pixel ratio');
+  test(`S3: at ${name(size)} and a pixel ratio of ${ratio}, no sign shows along the foot of the window`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ viewport: size, deviceScaleFactor: ratio, baseURL });
     const page = await context.newPage();
     await openWall(page, size);
