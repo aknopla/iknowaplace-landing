@@ -81,7 +81,7 @@ for (const { address, name, question, fill, list } of TEXT_PAGES) {
         }
         const prose = document.querySelector('.prose');
         out.proseWidth = prose.getBoundingClientRect().width;
-        out.proseBackground = getComputedStyle(document.body).backgroundColor;
+        out.proseBackground = getComputedStyle(document.querySelector('main')).backgroundColor;
         for (const el of prose.querySelectorAll('*')) {
           const style = getComputedStyle(el);
           if (el.getBoundingClientRect().width > 680.5) out.wide.push(el.tagName);
@@ -331,3 +331,36 @@ test('the footer leads to privacy, terms and contact from a text page, and the m
   await page.getByRole('banner').getByRole('link', { name: 'I know a place, home' }).click();
   await page.waitForURL(/\/iknowaplace-landing\/$/);
 });
+
+// Past its end a page is black, like its footer. Safari shows that under its
+// floating bar (iOS 26 and later); here a window taller than the page does.
+// /terms is left out: it leads on before it can be looked at.
+for (const address of ['./', 'privacy', 'terms-of-service', 'contact', 'no/such/page']) {
+  test(`below the footer of ${address} there is black, and no white strip`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(address);
+    await page.evaluate(() => document.fonts.ready);
+    const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.setViewportSize({ width: 390, height: tall + 200 });
+    const end = await page.evaluate(() => Math.ceil(document.body.getBoundingClientRect().bottom));
+    expect(end).toBeLessThanOrEqual(tall + 100);
+    const shot = (await page.screenshot({ clip: { x: 0, y: end, width: 390, height: 100 }, scale: 'css' })).toString('base64');
+    const lightest = await page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0);
+      return context.getImageData(0, 0, canvas.width, canvas.height).data.reduce((most, v, i) => (i % 4 === 3 ? most : Math.max(most, v)), 0);
+    }, shot);
+    expect(lightest).toBe(0);
+    // Safari takes the colour from <body>, which these browsers do not show.
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+    // The last of the page's own white touches the footer.
+    expect(await page.evaluate(() => document.querySelector('.foot').getBoundingClientRect().top
+      - document.querySelector('main').getBoundingClientRect().bottom)).toBe(0);
+  });
+}

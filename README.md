@@ -101,6 +101,12 @@ Under 700 px, two things keep the way on in view.
   the first and keeps room for the rest below the window. After changing its words, run the checks: `tests/phone.spec.js`
   counts the lines at every phone size.
 
+## Past the page's ends
+
+Safari on iOS 26 and later draws what is past the end of a page under its floating bar, and
+any phone shows it when the page is pulled. It is black, as the top bar and the footer are. Safari takes that colour from `<body>`, so the white between them is `<main>`'s
+(`site.css`). Keep it there: Playwright does not show the difference, a simulator does.
+
 ## Text pages
 
 Privacy, Terms, Contact and the 404 page are the wall, turned down: the page asks one question

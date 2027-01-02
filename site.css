@@ -49,6 +49,14 @@ body {
   background: var(--paper);
   -webkit-font-smoothing: antialiased;
 }
+/* What shows past the page's two ends, each of which is black: under Safari's
+   floating bar (iOS 26 and later) below the footer, where a page is pulled past
+   its end, and under a page shorter than its window. Safari takes that colour
+   from <body>, even where <html> has one, so the white is <main>'s. */
+@media screen {
+  body { background: var(--black); }
+  main { display: flow-root; background: var(--paper); }   /* holds its last margin, or black shows in it */
+}
 
 a { color: inherit; }
 
