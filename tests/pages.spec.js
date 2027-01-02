@@ -331,3 +331,32 @@ test('the footer leads to privacy, terms and contact from a text page, and the m
   await page.getByRole('banner').getByRole('link', { name: 'I know a place, home' }).click();
   await page.waitForURL(/\/iknowaplace-landing\/$/);
 });
+
+// Safari's floating bar (iOS 26 and later) shows what is past the page's end in
+// <body>'s colour. No browser here shows it, so the colour is what is asked for.
+for (const address of ['./', 'privacy', 'terms-of-service', 'contact']) {
+  test(`the end of ${address} is black past the footer, and only the end`, async ({ page }) => {
+    const at = (y) => page.evaluate((to) => new Promise((resolve) => {
+      window.scrollTo(0, to);
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve({
+        body: getComputedStyle(document.body).backgroundColor,
+        main: getComputedStyle(document.querySelector('main')).backgroundColor,
+        gap: document.querySelector('.foot').getBoundingClientRect().top - document.querySelector('main').getBoundingClientRect().bottom,
+      })));
+    }), y);
+    const [white, black] = ['rgb(255, 255, 255)', 'rgb(0, 0, 0)'];
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto(address);
+    await page.evaluate(() => document.fonts.ready);
+    test.skip(!(await page.evaluate(() => CSS.supports('animation-timeline: scroll()'))), 'this browser has no scroll timeline');
+    expect((await at(0)).body).toBe(white);
+    const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    expect((await at(end - 200)).body).toBe(white);
+    // The white above the footer is main's, and touches it.
+    for (const y of [end - 120, end]) expect(await at(y)).toEqual({ body: black, main: white, gap: 0 });
+    expect((await at(0)).body).toBe(white);
+    // Held sideways, the colour would show beside the page.
+    await page.setViewportSize({ width: 750, height: 340 });
+    expect((await at(99999)).body).toBe(white);
+  });
+}

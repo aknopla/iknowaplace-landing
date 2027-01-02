@@ -101,6 +101,14 @@ Under 700 px, two things keep the way on in view.
   the first and keeps room for the rest below the window. After changing its words, run the checks: `tests/phone.spec.js`
   counts the lines at every phone size.
 
+## Past the page's end
+
+Safari on iOS 26 and later shows what is past the end of a page under its floating bar, in the
+colour of `<body>`, and any phone shows it when the page is pulled. So `<body>` turns black for
+the last of the scroll, when the footer is in view (`page-end` in `site.css`), and is white
+before that. Playwright does not show what is past the end: look at a change to this in Safari
+in an iOS simulator.
+
 ## Text pages
 
 Privacy, Terms, Contact and the 404 page are the wall, turned down: the page asks one question

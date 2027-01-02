@@ -49,6 +49,23 @@ body {
   background: var(--paper);
   -webkit-font-smoothing: antialiased;
 }
+/* Under its floating bar Safari (iOS 26 and later) shows what is past the page's
+   end, in <body>'s colour: a white strip under the black footer. So <body> turns
+   black for the last 160 px of the scroll, and the white there is <main>'s. Only
+   there, because Safari also picks the scroll indicator's shade by that colour,
+   and a light one is lost on a white page. And only in an upright window: in a
+   phone held sideways the colour also fills the strips beside the page. */
+@media screen and (orientation: portrait) {
+  @supports (animation-timeline: scroll()) {
+    main { display: flow-root; background: var(--paper); }   /* holds its last margin, or black shows in it */
+    body {
+      animation: page-end linear both;
+      animation-timeline: scroll(root);
+      animation-range: calc(100% - 161px) calc(100% - 160px);
+    }
+  }
+}
+@keyframes page-end { to { background-color: var(--black); } }
 
 a { color: inherit; }
 

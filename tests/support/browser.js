@@ -18,12 +18,13 @@ function watch(page) {
 }
 
 // The wall is at rest when wall.js has laid it out and no transition runs.
+// What follows the scroll and not the clock (site.css, page-end) is always there.
 async function settle(page) {
   await page.waitForFunction(() => {
     const wall = document.getElementById('wall');
     return wall.dataset.ready === 'true'
       && !wall.classList.contains('wall--still')
-      && document.getAnimations().length === 0;
+      && document.getAnimations().every((a) => a.timeline !== document.timeline);
   });
 }
 
